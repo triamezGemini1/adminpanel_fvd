@@ -1,0 +1,533 @@
+/**
+ * Registro de Resultados - Alta Gama
+ * Inter, peso base 300. Títulos 400/500. Móvil 12px, escritorio 13px. line-height 1.4.
+ * Labels 11px. Inputs/botones con padding proporcional. Nitidez: antialiased.
+ */
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-weight: 300;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+}
+
+/* ========== BASE: MÓVIL (12px) ========== */
+.registrar-resultados-wrap {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-weight: 300;
+  width: 100% !important;
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 0.5rem;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+}
+
+.registrar-resultados-wrap .container-fluid {
+  width: 100% !important;
+  max-width: 100%;
+  padding: 0.5rem;
+}
+
+.registrar-resultados-wrap .card-body,
+.registrar-resultados-wrap #formResultados {
+  display: flex;
+  flex-direction: column;
+  width: 100% !important;
+  max-width: 100%;
+  padding: 0.5rem;
+}
+
+.registrar-resultados-wrap #formResultados {
+  padding: 0;
+}
+
+.registrar-resultados-wrap h4,
+.registrar-resultados-wrap .card-header h4 {
+  font-size: 1.15em;
+  font-weight: 400;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  line-height: 1.4;
+}
+
+.registrar-resultados-wrap label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: #6b7280;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.registrar-resultados-wrap .form-control,
+.registrar-resultados-wrap input[type="number"],
+.registrar-resultados-wrap input[type="text"],
+.registrar-resultados-wrap #formResultados thead th {
+  font-weight: bold !important;
+}
+.registrar-resultados-wrap #formResultados th,
+.registrar-resultados-wrap #formResultados td {
+  padding: 5px 10px !important;
+  border: 1px solid #e0e0e0;
+  font-weight: 300;
+  line-height: 1.4;
+}
+.registrar-resultados-wrap #formResultados tbody td,
+.registrar-resultados-wrap #formResultados .estadisticas-valores,
+.registrar-resultados-wrap #formResultados .nombre-jugador-linea {
+  font-size: 0.88em !important;
+  font-weight: bold !important;
+}
+
+/* Columnas al ancho de pantalla sin truncar */
+.registrar-resultados-wrap .table,
+.registrar-resultados-wrap .form-control,
+.registrar-resultados-wrap #formResultados th,
+.registrar-resultados-wrap #formResultados td {
+  max-width: 100%;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+  text-overflow: clip;
+}
+
+.registrar-resultados-wrap .card-body,
+.registrar-resultados-wrap .list-group-item {
+  text-overflow: clip;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+
+.registrar-resultados-wrap .table-responsive {
+  overflow: visible;
+}
+
+.registrar-resultados-wrap .col-form-registro,
+.registrar-resultados-wrap .formulario-resultados-sticky {
+  width: 100% !important;
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Evita saltos de scroll al escribir (sin sticky en la tarjeta del formulario) */
+.registrar-resultados-wrap .formulario-resultados-sticky {
+  position: static;
+}
+.registrar-resultados-wrap #formResultados {
+  overflow-anchor: none;
+}
+
+.registrar-resultados-wrap #formResultados .table-responsive {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: 1fr;
+  overflow: visible;
+  max-width: 100%;
+}
+
+/* Tablas desaparecen y se convierten en bloques (cards) */
+.registrar-resultados-wrap #formResultados table {
+  display: contents;
+}
+
+.registrar-resultados-wrap #formResultados thead {
+  display: none;
+}
+
+.registrar-resultados-wrap #formResultados tbody {
+  display: contents;
+}
+
+.registrar-resultados-wrap #formResultados tr {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+}
+
+.registrar-resultados-wrap #formResultados th,
+.registrar-resultados-wrap #formResultados td {
+  display: block;
+  width: 100% !important;
+  max-width: 100%;
+}
+
+.registrar-resultados-wrap #formResultados thead {
+  display: none;
+}
+
+.registrar-resultados-wrap #formResultados tbody tr {
+  border: 1px solid #e0e0e0;
+  border-radius: 0.35rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  margin-bottom: 0;
+  padding: 5px 10px;
+  background: #fff;
+  page-break-inside: avoid;
+}
+
+.registrar-resultados-wrap #formResultados tbody tr.table-info {
+  border-left: 1px solid #17a2b8;
+}
+
+.registrar-resultados-wrap #formResultados tbody tr.table-success {
+  border-left: 1px solid #28a745;
+}
+
+.registrar-resultados-wrap #formResultados tbody tr input[type="hidden"] {
+  display: none !important;
+}
+
+.registrar-resultados-wrap #formResultados tbody td {
+  border: none;
+  padding: 0.5rem 0;
+  padding-left: 0;
+  text-align: left;
+  vertical-align: middle;
+  min-width: 0;
+  max-width: none;
+  width: 100%;
+}
+
+.registrar-resultados-wrap #formResultados tbody td::before {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: #6b7280;
+  font-weight: 500;
+  display: inline-block;
+  min-width: 7rem;
+  line-height: 1.4;
+}
+
+.registrar-resultados-wrap #formResultados tbody td.columna-id::before { content: "ID"; }
+.registrar-resultados-wrap #formResultados tbody td.columna-nombre::before { content: "Nombre"; }
+.registrar-resultados-wrap #formResultados tbody td.columna-puntos::before { content: "Puntos"; }
+.registrar-resultados-wrap #formResultados tbody td.columna-sancion::before { content: "Sanción"; }
+.registrar-resultados-wrap #formResultados tbody td.columna-forfait::before { content: "Forfait"; }
+.registrar-resultados-wrap #formResultados tbody td.columna-tarjeta::before { content: "Tarjeta"; }
+.registrar-resultados-wrap #formResultados tbody td.columna-estadisticas::before { content: "Estadísticas"; }
+
+.registrar-resultados-wrap #formResultados tbody td.columna-puntos {
+  padding: 0.75rem 0;
+}
+
+.registrar-resultados-wrap .estadisticas-valores {
+  white-space: normal;
+}
+
+/* Inputs: min-height táctil, ancho completo */
+.registrar-resultados-wrap #formResultados .form-control,
+.registrar-resultados-wrap #formResultados input[type="number"],
+.registrar-resultados-wrap #formResultados input[type="text"],
+.registrar-resultados-wrap #formResultados textarea {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  min-height: 2.75rem !important;
+  font-size: clamp(1rem, 4vw, 1.25rem) !important;
+  padding: 0.75rem 1rem !important;
+  box-sizing: border-box;
+}
+
+/* Puntos parejas: +35% alto (móvil/vista apilada) */
+.registrar-resultados-wrap #puntos_pareja_A,
+.registrar-resultados-wrap #puntos_pareja_B {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  min-height: 3.7125rem !important;
+  font-size: clamp(1rem, 4vw, 1.25rem) !important;
+  padding: 1.0125rem 1rem !important;
+  box-sizing: border-box;
+}
+
+.registrar-resultados-wrap #input_ir_mesa {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  min-height: 2.75rem !important;
+  font-size: clamp(1.25rem, 5vw, 1.5rem) !important;
+}
+
+.registrar-resultados-wrap #formResultados textarea {
+  min-height: 4rem;
+  width: 100%;
+}
+
+/* Botones: padding amplio, ancho completo, no truncados */
+.registrar-resultados-wrap #formResultados .d-flex.flex-wrap.justify-content-between {
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.registrar-resultados-wrap #formResultados #btn-guardar,
+.registrar-resultados-wrap #formResultados .btn.btn-success.btn-lg {
+  width: 100%;
+  min-height: 2.25rem;
+  font-size: 1em;
+  padding: 0.5rem 1rem;
+  margin-top: 0.5rem;
+  order: 99;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.4;
+}
+
+.registrar-resultados-wrap #formResultados .btn.btn-warning#btn-limpiar {
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.5rem 1rem;
+  line-height: 1.4;
+}
+
+.registrar-resultados-wrap #formResultados .d-flex.gap-2 a.btn {
+  flex: 1 1 100%;
+  min-width: 0;
+  min-height: 2.25rem;
+  padding: 0.5rem 1rem;
+  white-space: normal;
+  line-height: 1.4;
+}
+
+.registrar-resultados-wrap #formResultados .d-flex.gap-2:first-of-type a {
+  flex: 1 1 100%;
+  min-height: 2.25rem;
+}
+
+/* Nombre en una sola fila, tipografía light */
+.registrar-resultados-wrap .nombre-jugador-linea {
+  display: block;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  font-weight: 300 !important;
+  max-width: 100%;
+}
+
+/* Suprimir incrementador en inputs numéricos (Puntos, Sanción) */
+.registrar-resultados-wrap input[type="number"]::-webkit-outer-spin-button,
+.registrar-resultados-wrap input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.registrar-resultados-wrap input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* Ronda / Mesa: −40% tamaño respecto al bloque grande anterior */
+.registrar-resultados-wrap .rr-mesa-titulo {
+  font-size: clamp(1.575rem, 2.7vw, 1.8rem) !important;
+  line-height: 1.15 !important;
+  font-weight: 700 !important;
+}
+
+/* Lista mesas en sidebar: hasta 10 ítems visibles; scroll si hay más (pantallas ≥992px) */
+@media (min-width: 992px) {
+  .registrar-resultados-wrap .lista-mesas-scroll {
+    max-height: min(60vh, calc(10 * 2.35rem));
+    overflow-y: auto;
+  }
+  .registrar-resultados-wrap #sidebar-mesas .mesa-item {
+    padding: 0.35rem 0.425rem !important;
+    font-size: clamp(0.68rem, 1.15vw, 0.8rem) !important;
+  }
+  .registrar-resultados-wrap #sidebar-mesas .mesa-item .mesa-item-inner {
+    width: 85%;
+    max-width: 85%;
+    margin-left: auto;
+    margin-right: auto;
+    box-sizing: border-box;
+  }
+}
+
+/* Columnas: sin anchos fijos en móvil */
+.registrar-resultados-wrap .columna-id,
+.registrar-resultados-wrap .columna-nombre,
+.registrar-resultados-wrap .columna-puntos,
+.registrar-resultados-wrap .columna-sancion,
+.registrar-resultados-wrap .columna-tarjeta,
+.registrar-resultados-wrap .columna-forfait,
+.registrar-resultados-wrap .columna-estadisticas {
+  min-width: 0 !important;
+  max-width: none !important;
+  width: 100% !important;
+}
+
+/* Lista de mesas (sidebar móvil): grid auto-fit */
+.registrar-resultados-wrap #sidebar-mesas .list-group-flush {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.75rem, 1fr));
+  gap: 0.5rem;
+}
+
+/* ========== TABLET (600px): grid 2 columnas ========== */
+@media (min-width: 600px) {
+  .registrar-resultados-wrap #formResultados .table-responsive {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+}
+
+/* ========== ESCRITORIO (768px): 13px, tablet 10" espacioso ========== */
+@media (min-width: 768px) {
+  .registrar-resultados-wrap {
+    font-size: 13px;
+    padding: 0.6rem;
+  }
+
+  .registrar-resultados-wrap h4,
+  .registrar-resultados-wrap .card-header h4 {
+    font-size: 1.15em;
+  }
+
+  .registrar-resultados-wrap #formResultados .table-responsive {
+    gap: 6px;
+  }
+
+  .registrar-resultados-wrap .form-control,
+  .registrar-resultados-wrap input[type="number"],
+  .registrar-resultados-wrap input[type="text"],
+  .registrar-resultados-wrap #formResultados th,
+  .registrar-resultados-wrap #formResultados td {
+    padding: 5px 10px !important;
+  }
+}
+
+/* Móvil/tablet: ocultar navegador de mesas (13" y escritorio lo muestran) */
+@media (max-width: 991.98px) {
+  .registrar-resultados-wrap #sidebar-mesas { display: none !important; }
+  .registrar-resultados-wrap .col-form-registro { flex: 0 0 100% !important; max-width: 100% !important; }
+}
+
+/* Navegación partidas: 13.2% (12% + 10% más ancho) */
+@media (min-width: 992px) {
+  .registrar-resultados-wrap #sidebar-mesas {
+    flex: 0 0 13.2% !important;
+    max-width: 13.2% !important;
+  }
+  .registrar-resultados-wrap .col-form-registro {
+    flex: 0 0 86.8% !important;
+    max-width: 86.8% !important;
+  }
+}
+
+/* ========== DESKTOP (1024px): tabla multicolumna ========== */
+@media (min-width: 1024px) {
+  .registrar-resultados-wrap {
+    font-size: 16px;
+  }
+
+  .registrar-resultados-wrap .col-form-registro,
+  .registrar-resultados-wrap .formulario-resultados-sticky {
+    max-width: none;
+  }
+
+  .registrar-resultados-wrap #formResultados .table-responsive {
+    display: block;
+    overflow: visible;
+  }
+
+  .registrar-resultados-wrap #formResultados table {
+    display: table;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .registrar-resultados-wrap #formResultados thead {
+    display: table-header-group;
+  }
+
+  .registrar-resultados-wrap #formResultados tbody {
+    display: table-row-group;
+  }
+
+  .registrar-resultados-wrap #formResultados tr {
+    display: table-row;
+  }
+
+  .registrar-resultados-wrap #formResultados th,
+  .registrar-resultados-wrap #formResultados td {
+    display: table-cell;
+    text-align: center;
+    padding: 3px 8px;
+    line-height: 1.19;
+    vertical-align: middle;
+    border: 1px solid #e0e0e0;
+  }
+  /* ~15% menos alto en celdas con controles */
+  .registrar-resultados-wrap #formResultados tbody td .form-control-sm {
+    padding-top: 0.2125rem !important;
+    padding-bottom: 0.2125rem !important;
+    min-height: 1.45rem !important;
+    line-height: 1.15 !important;
+  }
+  .registrar-resultados-wrap #formResultados tbody td.columna-puntos .form-control {
+    padding-top: 0.23rem !important;
+    padding-bottom: 0.23rem !important;
+    min-height: 2.565rem !important;
+    line-height: 1.25 !important;
+  }
+  .registrar-resultados-wrap #formResultados thead th { font-weight: bold !important; }
+  /* ID −40% (5% → 3%), Forfait −20% (4% → 3.2%); filas ~15% menos alto */
+  .registrar-resultados-wrap #formResultados .columna-id { width: 3%; max-width: 3%; }
+  .registrar-resultados-wrap #formResultados .columna-nombre { width: 27%; }
+  .registrar-resultados-wrap #formResultados .columna-puntos { width: 10%; }
+  .registrar-resultados-wrap #formResultados .columna-sancion { width: 5%; }
+  .registrar-resultados-wrap #formResultados .columna-forfait { width: 3.2%; max-width: 3.2%; }
+  .registrar-resultados-wrap #formResultados .columna-tarjeta { width: 15%; overflow: hidden; min-width: 0; }
+  .registrar-resultados-wrap #formResultados .columna-tarjeta .d-flex { overflow: hidden; min-width: 0; }
+  /* Estadísticas: 9% del ancho */
+  .registrar-resultados-wrap #formResultados .columna-estadisticas { width: 9%; max-width: 9%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .registrar-resultados-wrap #formResultados .columna-estadisticas .estadisticas-valores { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .registrar-resultados-wrap #formResultados .columna-tarjeta .tarjeta-btn { width: 33.33%; min-width: 1.5rem; max-width: 33.33%; box-sizing: border-box; flex-shrink: 0; border: none; }
+  .registrar-resultados-wrap #formResultados .tarjeta-btn { border: none; }
+  .registrar-resultados-wrap #formResultados tbody td,
+  .registrar-resultados-wrap #formResultados .estadisticas-valores,
+  .registrar-resultados-wrap #formResultados .nombre-jugador-linea { font-size: 0.88em !important; font-weight: bold !important; }
+
+  .registrar-resultados-wrap #formResultados tbody tr {
+    border: 1px solid #e0e0e0;
+    border-radius: 0;
+    box-shadow: none;
+    margin-bottom: 0;
+    padding: 0;
+  }
+
+  .registrar-resultados-wrap #formResultados tbody td::before {
+    display: none;
+  }
+
+  .registrar-resultados-wrap #formResultados tbody tr input[type="hidden"] {
+    display: none !important;
+  }
+
+  .registrar-resultados-wrap #formResultados .d-flex.flex-wrap.justify-content-between {
+    flex-direction: row;
+  }
+
+  .registrar-resultados-wrap #formResultados #btn-guardar,
+  .registrar-resultados-wrap #formResultados .btn.btn-success.btn-lg {
+    width: auto;
+    min-height: 2.25rem;
+    padding: 0.5rem 1rem;
+    order: 0;
+  }
+
+  .registrar-resultados-wrap #formResultados .btn.btn-warning#btn-limpiar {
+    width: auto;
+  }
+
+  .registrar-resultados-wrap #formResultados .d-flex.gap-2 a.btn {
+    flex: 0 1 auto;
+  }
+
+  .registrar-resultados-wrap #sidebar-mesas .list-group-flush {
+    display: block;
+  }
+}

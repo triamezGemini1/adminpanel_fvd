@@ -1,0 +1,394 @@
+/**
+ * FVD Dashboard Compact — alta densidad para 14" y móvil colapsable.
+ * Complementa Bootstrap; utilidades Tailwind vía output.css en layout.php.
+ */
+
+:root {
+  --fvd-app-screen-inset: 2%;
+  --fvd-topbar-h: calc(2.75rem * 1.4);
+  --fvd-sidebar-w: 260px;
+  --fvd-header-bg: #173b7e;
+  --fvd-sidebar-bg: var(--fvd-header-bg);
+  /* Chips e inputs del topbar — pasteles sobrios sobre #173B7E */
+  --fvd-topbar-search-bg: #f8fafc;
+  --fvd-topbar-search-border: #cbd5e1;
+  --fvd-topbar-search-text: #334155;
+  --fvd-topbar-chip-org-bg: #dbeafe;
+  --fvd-topbar-chip-org-border: #93c5fd;
+  --fvd-topbar-chip-org-text: #173b7e;
+  --fvd-topbar-chip-user-bg: #f1f5f9;
+  --fvd-topbar-chip-user-border: #cbd5e1;
+  --fvd-topbar-chip-user-text: #334155;
+  --fvd-topbar-chip-notify-bg: #fef9c3;
+  --fvd-topbar-chip-notify-border: #fde047;
+  --fvd-topbar-chip-notify-text: #713f12;
+}
+
+body.fvd-dashboard-compact {
+  overflow: hidden;
+  height: 100vh;
+  height: 100dvh;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  padding: var(--fvd-app-screen-inset);
+  box-sizing: border-box;
+  background: #dde3ea;
+}
+
+body.fvd-dashboard-compact #wrapper.fvd-app-shell {
+  height: calc(100dvh - 2 * var(--fvd-app-screen-inset));
+  max-height: calc(100dvh - 2 * var(--fvd-app-screen-inset));
+  border-radius: 0.5rem;
+  overflow: hidden;
+  box-shadow: 0 4px 24px rgba(15, 23, 42, 0.14);
+}
+
+body.fvd-dashboard-compact #wrapper.fvd-app-shell {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+body.fvd-dashboard-compact #sidebar {
+  width: var(--fvd-sidebar-w);
+  height: calc(100dvh - 2 * var(--fvd-app-screen-inset));
+  position: fixed;
+  top: var(--fvd-app-screen-inset);
+  left: var(--fvd-app-screen-inset);
+}
+
+body.fvd-dashboard-compact #sidebar.fvd-sidebar-nav {
+  background-color: var(--fvd-sidebar-bg) !important;
+  background-image: none !important;
+}
+
+body.fvd-dashboard-compact #sidebar.fvd-sidebar-nav::before {
+  display: none;
+}
+
+body.fvd-dashboard-compact #sidebar.fvd-sidebar-nav .sidebar-header {
+  background-color: var(--fvd-header-bg);
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+  padding: 0.55rem 0.75rem;
+}
+
+body.fvd-dashboard-compact #sidebar.fvd-sidebar-nav .nav-link {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+body.fvd-dashboard-compact #sidebar.fvd-sidebar-nav .nav-link:hover,
+body.fvd-dashboard-compact #sidebar.fvd-sidebar-nav .nav-link.active {
+  color: #fff;
+}
+
+body.fvd-dashboard-compact #wrapper.toggled #sidebar {
+  margin-left: calc(-1 * var(--fvd-sidebar-w));
+}
+
+body.fvd-dashboard-compact #page-content-wrapper {
+  margin-left: var(--fvd-sidebar-w);
+  width: calc(100% - var(--fvd-sidebar-w));
+  height: calc(100dvh - 2 * var(--fvd-app-screen-inset));
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+body.fvd-dashboard-compact.layout-no-sidebar #page-content-wrapper,
+body.fvd-dashboard-compact #wrapper.toggled #page-content-wrapper {
+  margin-left: 0;
+  width: 100%;
+}
+
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar {
+  flex: 0 0 auto;
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  min-height: var(--fvd-topbar-h);
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar {
+  background-color: var(--fvd-header-bg) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(23, 59, 126, 0.25) !important;
+  padding-top: calc(0.25rem * 1.4);
+  padding-bottom: calc(0.25rem * 1.4);
+}
+
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar h5,
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar h6 {
+  color: #fff !important;
+}
+
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar #menu-toggle {
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #fff;
+}
+
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar #menu-toggle:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.65);
+  color: #fff;
+}
+
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar .fvd-topbar-search .input-group-text {
+  background: var(--fvd-topbar-search-bg);
+  border-color: var(--fvd-topbar-search-border);
+  color: #64748b;
+}
+
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar .fvd-topbar-search .form-control {
+  background: var(--fvd-topbar-search-bg);
+  border-color: var(--fvd-topbar-search-border);
+  color: var(--fvd-topbar-search-text);
+  min-width: 14rem;
+}
+
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar .fvd-topbar-search .form-control::placeholder {
+  color: #94a3b8;
+}
+
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar .fvd-topbar-search .form-control:focus {
+  background: #fff;
+  border-color: #93c5fd;
+  box-shadow: 0 0 0 0.15rem rgba(147, 197, 253, 0.35);
+  color: var(--fvd-topbar-search-text);
+}
+
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar .fvd-topbar-chip {
+  font-weight: 500;
+  border-width: 1px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar .fvd-topbar-chip--org {
+  background: var(--fvd-topbar-chip-org-bg);
+  border-color: var(--fvd-topbar-chip-org-border);
+  color: var(--fvd-topbar-chip-org-text);
+}
+
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar .fvd-topbar-chip--org:hover,
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar .fvd-topbar-chip--org:focus {
+  background: #bfdbfe;
+  border-color: #60a5fa;
+  color: var(--fvd-topbar-chip-org-text);
+}
+
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar .fvd-topbar-chip--user {
+  background: var(--fvd-topbar-chip-user-bg);
+  border-color: var(--fvd-topbar-chip-user-border);
+  color: var(--fvd-topbar-chip-user-text);
+}
+
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar .fvd-topbar-chip--user:hover,
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar .fvd-topbar-chip--user:focus,
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar .fvd-topbar-chip--user.show {
+  background: #e2e8f0;
+  border-color: #94a3b8;
+  color: #1e293b;
+}
+
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar .fvd-topbar-chip--notify {
+  background: var(--fvd-topbar-chip-notify-bg);
+  border-color: var(--fvd-topbar-chip-notify-border);
+  color: var(--fvd-topbar-chip-notify-text);
+}
+
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar .fvd-topbar-chip--notify:hover,
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar .fvd-topbar-chip--notify:focus {
+  background: #fef08a;
+  border-color: #facc15;
+  color: var(--fvd-topbar-chip-notify-text);
+}
+
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar .btn-outline-secondary:not(.fvd-topbar-chip) {
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #fff;
+}
+
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar .btn-outline-secondary:not(.fvd-topbar-chip):hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.65);
+  color: #fff;
+}
+
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar .btn-outline-primary:not(.fvd-topbar-chip) {
+  border-color: rgba(255, 255, 255, 0.55);
+  color: #fff;
+}
+
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar .btn-outline-primary:not(.fvd-topbar-chip):hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: #fff;
+  color: #fff;
+}
+
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar .btn-primary {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #fff;
+}
+
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar .btn-primary:hover {
+  background: rgba(255, 255, 255, 0.28);
+  border-color: rgba(255, 255, 255, 0.5);
+  color: #fff;
+}
+
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar .container-fluid {
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+}
+
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar h5 {
+  font-size: 0.95rem;
+}
+
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar .fvd-topbar-logo,
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar img.fvd-topbar-logo {
+  max-height: calc(32px * 1.4);
+  height: calc(32px * 1.4);
+  width: auto;
+}
+
+body.fvd-dashboard-compact #page-content-wrapper > .alert {
+  flex: 0 0 auto;
+  margin-bottom: 0;
+}
+
+body.fvd-dashboard-compact main.fvd-main-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 0.75rem;
+}
+
+@media (min-width: 768px) {
+  body.fvd-dashboard-compact main.fvd-main-scroll {
+    padding: 1rem;
+  }
+}
+
+body.fvd-dashboard-compact #sidebar .sidebar-header {
+  padding: 0.55rem 0.75rem;
+}
+
+body.fvd-dashboard-compact #sidebar .sidebar-header h4 {
+  font-size: 0.85rem;
+  margin-bottom: 0;
+}
+
+body.fvd-dashboard-compact #sidebar .sidebar-header .sidebar-brand {
+  color: #fff;
+}
+
+/* Tablas / reportes HTML — filas compactas (dashboard) */
+body.fvd-dashboard-compact:not(.page-registrar-resultados):not(.page-panel-control-torneos)
+  main.fvd-main-scroll .table:not(.no-fvd-compact) > :not(caption) > * > * {
+  padding: 0.26rem 0.42rem;
+  line-height: 1.22;
+  vertical-align: middle;
+}
+
+body.fvd-dashboard-compact:not(.page-registrar-resultados):not(.page-panel-control-torneos)
+  main.fvd-main-scroll .table:not(.no-fvd-compact) {
+  font-size: 0.8125rem;
+  margin-bottom: 0.5rem;
+}
+
+body.fvd-dashboard-compact:not(.page-registrar-resultados):not(.page-panel-control-torneos)
+  main.fvd-main-scroll .table:not(.no-fvd-compact) .badge {
+  font-size: 0.68rem;
+  padding: 0.15em 0.4em;
+}
+
+body.fvd-dashboard-compact:not(.page-registrar-resultados):not(.page-panel-control-torneos)
+  main.fvd-main-scroll .table:not(.no-fvd-compact) .btn-sm {
+  padding: 0.12rem 0.38rem;
+  font-size: 0.72rem;
+  line-height: 1.2;
+}
+
+body.fvd-dashboard-compact #sidebar .list-unstyled {
+  padding: 0.5rem 0.65rem;
+}
+
+body.fvd-dashboard-compact #sidebar .nav-link {
+  padding: 0.45rem 0.65rem;
+  font-size: 0.8125rem;
+}
+
+/* Formularios compactos (Bootstrap + Tailwind coexisten) */
+body.fvd-dashboard-compact .form-control,
+body.fvd-dashboard-compact .form-select {
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+body.fvd-dashboard-compact .form-label {
+  font-size: 0.75rem;
+  margin-bottom: 0.25rem;
+  font-weight: 500;
+}
+
+body.fvd-dashboard-compact .card {
+  margin-bottom: 0.75rem;
+}
+
+body.fvd-dashboard-compact .card-header {
+  padding: 0.35rem 0.65rem;
+  font-size: 0.8125rem;
+  line-height: 1.25;
+}
+
+body.fvd-dashboard-compact .card-body {
+  padding: 0.75rem;
+}
+
+body.fvd-dashboard-compact .modal-dialog {
+  max-width: 32rem;
+}
+
+body.fvd-dashboard-compact .modal-lg {
+  max-width: 42rem;
+}
+
+body.fvd-dashboard-compact .modal-body {
+  max-height: min(70vh, calc(100dvh - 12rem));
+  overflow-y: auto;
+}
+
+@media (max-width: 767.98px) {
+  body.fvd-dashboard-compact #sidebar {
+    z-index: 1045;
+  }
+}
+
+/* Vistas legacy de torneo a pantalla completa: no forzar shell hasta refactorizar */
+body.fvd-dashboard-compact.page-registrar-resultados,
+body.fvd-dashboard-compact.page-panel-control-torneos {
+  overflow: auto;
+  height: auto;
+  min-height: 100vh;
+}
+body.fvd-dashboard-compact.page-registrar-resultados #wrapper.fvd-app-shell,
+body.fvd-dashboard-compact.page-registrar-resultados #page-content-wrapper,
+body.fvd-dashboard-compact.page-panel-control-torneos #wrapper.fvd-app-shell,
+body.fvd-dashboard-compact.page-panel-control-torneos #page-content-wrapper {
+  height: auto;
+  min-height: 100vh;
+  overflow: visible;
+}
+body.fvd-dashboard-compact.page-registrar-resultados main.fvd-main-scroll,
+body.fvd-dashboard-compact.page-panel-control-torneos main.fvd-main-scroll {
+  overflow: visible;
+  min-height: auto;
+}

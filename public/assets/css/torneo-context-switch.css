@@ -1,0 +1,382 @@
+/**
+ * Selector unificado de torneos asociados (mismo evento / parent_event_id).
+ * Temas: .tcs--on-dark (cabeceras oscuras / panel), .tcs--on-light (fondo claro).
+ */
+
+.tcs {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    padding: 2px;
+    gap: 2px;
+    flex-shrink: 0;
+}
+
+/* Sobre fondo oscuro (cuadrícula, cabecera panel gradiente) */
+.tcs--on-dark {
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+}
+.tcs--on-dark .tcs__pill {
+    min-width: 86px;
+    padding: 6px 10px;
+    border-radius: 12px;
+    color: rgba(255, 255, 255, 0.95);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 5px;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+    max-width: 16rem;
+}
+.tcs--on-dark .tcs__pill-name {
+    display: block;
+    font-weight: 700;
+    font-size: 12px;
+    line-height: 1.25;
+    word-break: break-word;
+}
+.tcs--on-dark .tcs__pill-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 10px;
+    font-size: 10px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.88);
+    border-top: 1px solid rgba(255, 255, 255, 0.28);
+    padding-top: 5px;
+    margin-top: 1px;
+}
+.tcs--on-dark .tcs__meta-item {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+}
+.tcs--on-dark .tcs__meta-k {
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 9px;
+    opacity: 0.85;
+}
+.tcs--on-dark .tcs__meta-v {
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+.tcs--on-dark .tcs__meta-sep {
+    width: 1px;
+    height: 12px;
+    background: rgba(255, 255, 255, 0.35);
+    flex-shrink: 0;
+}
+
+/* Inactivo: rosa con buen contraste (se distingue del activo y se ve clicable) */
+.tcs--on-dark .tcs__pill:not(.is-active) {
+    background: #fbcfe8;
+    color: #831843;
+    border: 1px solid #db2777;
+    box-shadow: 0 1px 3px rgba(131, 24, 67, 0.18);
+}
+.tcs--on-dark .tcs__pill:not(.is-active) .tcs__pill-name {
+    color: #701a35;
+}
+.tcs--on-dark .tcs__pill:not(.is-active) .tcs__pill-meta {
+    border-top-color: rgba(190, 24, 93, 0.38);
+    color: #9d174d;
+}
+.tcs--on-dark .tcs__pill:not(.is-active) .tcs__meta-k {
+    color: #a21caf;
+    opacity: 1;
+}
+.tcs--on-dark .tcs__pill:not(.is-active) .tcs__meta-v {
+    color: #831843;
+}
+.tcs--on-dark .tcs__pill:not(.is-active) .tcs__meta-sep {
+    background: rgba(190, 24, 93, 0.5);
+}
+.tcs--on-dark .tcs__pill:not(.is-active):hover {
+    background: #fce7f3;
+    color: #701a35;
+    border-color: #be185d;
+    box-shadow: 0 2px 6px rgba(131, 24, 67, 0.22);
+}
+.tcs--on-dark .tcs__pill:not(.is-active):hover .tcs__pill-name {
+    color: #701a35;
+}
+.tcs--on-dark .tcs__pill:not(.is-active):hover .tcs__pill-meta {
+    color: #9d174d;
+}
+.tcs--on-dark .tcs__pill:not(.is-active):hover .tcs__meta-v {
+    color: #831843;
+}
+
+.tcs--on-dark .tcs__pill.is-active:hover {
+    color: #fff;
+    background: #004a36;
+    filter: brightness(1.05);
+}
+.tcs--on-dark .tcs__pill.is-active {
+    background: #005c44;
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+}
+.tcs--on-dark .tcs__pill.is-active .tcs__pill-name,
+.tcs--on-dark .tcs__pill.is-active .tcs__pill-meta,
+.tcs--on-dark .tcs__pill.is-active .tcs__meta-k,
+.tcs--on-dark .tcs__pill.is-active .tcs__meta-v {
+    color: #fff;
+}
+.tcs--on-dark .tcs__pill.is-active .tcs__pill-meta {
+    border-top-color: rgba(255, 255, 255, 0.35);
+}
+.tcs--on-dark .tcs__pill.is-active .tcs__meta-sep {
+    background: rgba(255, 255, 255, 0.45);
+}
+.tcs--on-dark .tcs__id-ghost {
+    display: none;
+}
+.tcs--on-dark.tcs--compact .tcs__pill {
+    font-size: 13px;
+    min-width: 74px;
+    padding: 4px 7.6px;
+}
+
+/* Sobre fondo claro (hojas anotación, registrar resultados) */
+.tcs--on-light {
+    background: #f3f4f6;
+    border: 1px solid #d1d5db;
+}
+.tcs--on-light .tcs__pill {
+    min-width: 78px;
+    padding: 6px 8px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #111827;
+    text-decoration: none;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 4px;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+    max-width: 16rem;
+}
+.tcs--on-light .tcs__pill-name {
+    display: block;
+    font-weight: 800;
+    font-size: 11px;
+    color: #111827;
+    word-break: break-word;
+}
+.tcs--on-light .tcs__pill-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    color: #4b5563;
+    border-top: 1px solid #e5e7eb;
+    padding-top: 4px;
+}
+.tcs--on-light .tcs__meta-k {
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 9px;
+    color: #6b7280;
+}
+.tcs--on-light .tcs__meta-v {
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: #111827;
+}
+.tcs--on-light .tcs__meta-sep {
+    width: 1px;
+    height: 11px;
+    background: #d1d5db;
+    flex-shrink: 0;
+}
+
+/* Inactivo (fondo claro): rosa visible frente al gris del contenedor */
+.tcs--on-light .tcs__pill:not(.is-active) {
+    background: #fce7f3;
+    color: #831843;
+    border: 1px solid #f472b6;
+    box-shadow: 0 1px 3px rgba(157, 23, 77, 0.12);
+}
+.tcs--on-light .tcs__pill:not(.is-active) .tcs__pill-name {
+    color: #701a35;
+}
+.tcs--on-light .tcs__pill:not(.is-active) .tcs__pill-meta {
+    border-top-color: rgba(219, 39, 119, 0.38);
+    color: #9d174d;
+}
+.tcs--on-light .tcs__pill:not(.is-active) .tcs__meta-k {
+    color: #a21caf;
+}
+.tcs--on-light .tcs__pill:not(.is-active) .tcs__meta-v {
+    color: #831843;
+}
+.tcs--on-light .tcs__pill:not(.is-active) .tcs__meta-sep {
+    background: rgba(219, 39, 119, 0.45);
+}
+.tcs--on-light .tcs__pill:not(.is-active):hover {
+    background: #fbcfe8;
+    border-color: #db2777;
+    box-shadow: 0 2px 6px rgba(157, 23, 77, 0.18);
+}
+.tcs--on-light .tcs__pill.is-active:hover {
+    filter: brightness(1.06);
+}
+.tcs--on-light .tcs__pill.is-active {
+    background: #005c44;
+    color: #fff;
+    border: 1px solid #004a36;
+}
+.tcs--on-light .tcs__pill.is-active .tcs__pill-name,
+.tcs--on-light .tcs__pill.is-active .tcs__meta-v {
+    color: #fff;
+}
+.tcs--on-light .tcs__pill.is-active .tcs__pill-meta {
+    border-top-color: rgba(255, 255, 255, 0.35);
+    color: rgba(255, 255, 255, 0.92);
+}
+.tcs--on-light .tcs__pill.is-active .tcs__meta-k {
+    color: rgba(255, 255, 255, 0.85);
+}
+.tcs--on-light .tcs__pill.is-active .tcs__meta-sep {
+    background: rgba(255, 255, 255, 0.4);
+}
+.tcs--on-light .tcs__id-ghost {
+    display: none;
+}
+.tcs--on-light.tcs--compact .tcs__pill {
+    font-size: 10px;
+    min-width: 68px;
+    padding: 4px 6px;
+}
+
+/* Panel moderno: mismo aspecto “pill en cabecera oscura” que cuadrícula */
+.tw-panel .tcs.tcs--on-dark {
+    background: rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    padding: 0.15rem;
+    gap: 5px;
+}
+.tw-panel .tcs.tcs--on-dark .tcs__pill {
+    min-width: 6.5rem;
+    padding: 0.4rem 0.55rem;
+    font-size: 13px;
+    letter-spacing: 0.01em;
+    max-width: 15rem;
+}
+.tw-panel .tcs.tcs--on-dark .tcs__pill-name {
+    font-size: 13px;
+}
+.tw-panel .tcs.tcs--on-dark .tcs__pill-meta {
+    font-size: 10px;
+}
+.tw-panel .tcs.tcs--on-dark.tcs--compact .tcs__pill {
+    font-size: 13px;
+    min-width: 4.8rem;
+    max-width: 10rem;
+    padding: 0.25rem 0.5225rem;
+}
+
+/* Texto “Visualizando…” */
+.tcs-info {
+    display: inline-flex;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.tcs-info .tcs-info__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 6px;
+    background: #3498db;
+}
+.tcs-info.tcs-info--on-dark {
+    color: rgba(255, 255, 255, 0.88);
+}
+.tcs-info.tcs-info--on-light {
+    color: #4b5563;
+}
+
+/* Select “Torneo asociado” sin Bootstrap (p. ej. hojas de anotación) */
+.torneo-asociado-select-wrap .tcs-select-control {
+    padding: 8px 12px;
+    border: 2px solid #e5e7eb;
+    border-radius: 8px;
+    font-size: 14px;
+    min-width: 11rem;
+    max-width: 16rem;
+    cursor: pointer;
+    background: #fff;
+}
+.torneo-asociado-select-wrap .tcs-select-control:focus {
+    outline: none;
+    border-color: #005c44;
+}
+
+.selector-mesas .torneo-asociado-select-wrap label {
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    color: #374151;
+}
+
+@media (max-width: 1366px) {
+    .tcs--on-dark .tcs__pill {
+        min-width: 78px;
+        padding: 4px 8px;
+        font-size: 11px;
+    }
+    .tcs--on-light .tcs__pill {
+        min-width: 70px;
+        padding: 4px 7px;
+        font-size: 10px;
+    }
+    .tcs-info {
+        font-size: 11px;
+    }
+}
+
+/* Solo nombre (sin bloque ID/Padre): píldora más baja */
+.tcs__pill.tcs__pill--name-only {
+    flex-direction: row;
+    align-items: center;
+    gap: 0;
+    min-height: 0;
+}
+.tcs__pill.tcs__pill--name-only .tcs__pill-name {
+    margin: 0;
+}
+
+/* Teclado: anillo visible al enfocar la píldora */
+.tcs a.tcs__pill:focus-visible {
+    outline: 2px solid #db2777;
+    outline-offset: 2px;
+}
+.tcs.tcs--on-dark a.tcs__pill.is-active:focus-visible {
+    outline-color: #fff;
+    outline-offset: 3px;
+}
+.tcs.tcs--on-light a.tcs__pill.is-active:focus-visible {
+    outline-color: #0f766e;
+    outline-offset: 2px;
+}

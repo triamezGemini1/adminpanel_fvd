@@ -1,0 +1,17 @@
+# MisTorneos FVD — public/ (https://laestaciondeldominohoy.com/mistorneos_fvd/public/)
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /mistorneos_fvd/public/
+
+    RewriteCond %{HTTPS} off
+    RewriteCond %{HTTP_HOST} !^localhost(:\d+)?$ [NC]
+    RewriteCond %{HTTP_HOST} !^127\.0\.0\.1(:\d+)?$ [NC]
+    RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # CSS/JS/imágenes locales: nunca reescribir a index.php (evita MIME text/html)
+    RewriteRule ^assets/ - [L]
+
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^(.*)$ index.php [L,QSA]
+</IfModule>

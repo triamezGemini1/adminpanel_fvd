@@ -1,0 +1,493 @@
+/**
+ * Panel ~13"–14" (portátiles 1100px–1680px de ancho) y cuadrícula 10".
+ * Cargar después de Bootstrap.
+ */
+
+@media (min-width: 1100px) and (max-width: 1680px) {
+  .table > :not(caption) > * > *,
+  .table td,
+  .table th {
+    padding-top: 0.25rem !important;
+    padding-bottom: 0.25rem !important;
+    padding-left: 0.35rem !important;
+    padding-right: 0.35rem !important;
+  }
+
+  .table tbody,
+  table.table tbody {
+    font-size: 0.875rem;
+  }
+
+  #page-content-wrapper > nav.navbar {
+    padding-top: calc(0.25rem * 1.4) !important;
+    padding-bottom: calc(0.25rem * 1.4) !important;
+    min-height: var(--fvd-topbar-h, calc(2.75rem * 1.4)) !important;
+  }
+
+  #page-content-wrapper > nav.navbar .navbar-nav img.me-2,
+  #page-content-wrapper > nav.navbar .navbar-nav img.fvd-topbar-logo,
+  #page-content-wrapper > nav.navbar .navbar-nav img[height="39"],
+  #page-content-wrapper > nav.navbar .navbar-nav img[height="32"] {
+    height: calc(32px * 1.4) !important;
+    max-height: calc(32px * 1.4) !important;
+  }
+
+  #page-content-wrapper > nav.navbar h5,
+  #page-content-wrapper > nav.navbar h6 {
+    line-height: 1.2;
+  }
+
+  #sidebar .sidebar-header {
+    padding: 0.55rem 0.75rem !important;
+  }
+
+  #sidebar .sidebar-header h4 {
+    font-size: 0.85rem;
+  }
+
+  .admin-sidebar .sidebar-header {
+    padding: 1.2rem !important;
+  }
+
+  .admin-sidebar .sidebar-brand {
+    font-size: 1.1rem;
+  }
+
+  .btn:not(.btn-lg):not(.btn-close) {
+    padding: 0.375rem 0.65rem;
+    min-height: 2.5rem;
+    line-height: 1.25;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .btn-sm:not(.btn-close) {
+    min-height: 2.25rem;
+    padding: 0.3rem 0.55rem;
+  }
+
+  .btn-group-sm > .btn {
+    min-height: 2.25rem;
+  }
+
+  /* Formulario nuevo/editar torneo: ~85 % del ancho útil en panel 13" */
+  .tournament-form-card {
+    width: 85% !important;
+    max-width: 85% !important;
+  }
+
+  /* Gestión de torneos (lista) y estadísticas: aprovechar ancho en ~13" */
+  body.page-torneo-gestion-index main.container-fluid.py-4,
+  body.page-estadisticas-torneos main.container-fluid.py-4 {
+    padding-top: 0.85rem !important;
+    padding-bottom: 0.85rem !important;
+    padding-left: 0.65rem !important;
+    padding-right: 0.65rem !important;
+  }
+
+  body.page-torneo-gestion .ds-torneo-gestion-13,
+  body.page-estadisticas-torneos .ds-estadisticas-torneos-13 {
+    max-width: 100%;
+  }
+
+  body.page-torneo-gestion-index .ds-torneo-gestion-13 .d-flex.justify-content-between,
+  body.page-torneo-gestion-index .ds-torneo-gestion-13 .d-flex.flex-wrap.gap-2 {
+    gap: 0.4rem !important;
+  }
+
+  body.page-torneo-gestion-index .ds-torneo-gestion-13 h1.h3,
+  body.page-torneo-gestion-index .ds-torneo-gestion-13 h1.h5,
+  body.page-torneo-gestion-index .ds-torneo-gestion-13 h2.h4,
+  body.page-torneo-gestion-index .ds-torneo-gestion-13 h2.h5 {
+    font-size: 1.05rem !important;
+    margin-bottom: 0.15rem !important;
+    line-height: 1.25 !important;
+  }
+
+  body.page-torneo-gestion-index .ds-torneo-gestion-13 .text-muted.small,
+  body.page-torneo-gestion-index .ds-torneo-gestion-13 p.text-muted {
+    font-size: 0.8rem !important;
+    line-height: 1.3 !important;
+    margin-bottom: 0 !important;
+  }
+
+  body.page-torneo-gestion-index .ds-torneo-gestion-13 .row.mb-4 {
+    margin-bottom: 0.5rem !important;
+  }
+
+  body.page-torneo-gestion-index .ds-torneo-gestion-13 .row.mb-2:first-of-type {
+    margin-bottom: 0.35rem !important;
+  }
+
+  body.page-torneo-gestion-index .ds-torneo-gestion-13 .btn-group-sm.mb-2 {
+    margin-bottom: 0.25rem !important;
+  }
+
+  /* index-moderno: cabecera y botones grandes */
+  body.page-torneo-gestion-index .ds-torneo-gestion-13 > .mb-3 {
+    margin-bottom: 0.35rem !important;
+  }
+
+  body.page-torneo-gestion-index .ds-torneo-gestion-13 > .d-flex.mb-4 {
+    margin-bottom: 0.5rem !important;
+    gap: 0.35rem !important;
+    align-items: flex-start !important;
+  }
+
+  body.page-torneo-gestion-index .ds-torneo-gestion-13 .btn-lg {
+    padding: 0.35rem 0.65rem !important;
+    font-size: 0.82rem !important;
+    min-height: auto !important;
+    line-height: 1.2 !important;
+  }
+
+  body.page-torneo-gestion-index .ds-torneo-gestion-13 .btn:not(.btn-lg):not(.btn-close) {
+    padding: 0.3rem 0.55rem !important;
+    min-height: 2.1rem !important;
+    font-size: 0.82rem !important;
+  }
+
+  body.page-torneo-gestion-index .ds-torneo-gestion-13 .card-body {
+    padding: 0.35rem 0.5rem !important;
+  }
+
+  body.page-estadisticas-torneos .ds-estadisticas-torneos-13 h1.h3 {
+    font-size: 1.2rem;
+  }
+
+  body.page-estadisticas-torneos .ds-estadisticas-torneos-13 .row.g-3 {
+    --bs-gutter-y: 0.65rem;
+    --bs-gutter-x: 0.65rem;
+  }
+
+  body.page-torneo-gestion:not(.page-torneo-gestion-index) main.container-fluid.py-4 {
+    padding-left: 0.65rem !important;
+    padding-right: 0.65rem !important;
+  }
+
+  /* Pantallas 13" bajas (768–900px alto): aún menos aire vertical */
+  @media (max-height: 900px) {
+    body.page-torneo-gestion-index main.container-fluid.py-4 {
+      padding-top: 0.45rem !important;
+      padding-bottom: 0.45rem !important;
+    }
+
+    body.page-torneo-gestion-index .ds-torneo-gestion-13 .alert {
+      padding: 0.35rem 0.6rem !important;
+      margin-bottom: 0.35rem !important;
+      font-size: 0.82rem !important;
+    }
+  }
+
+  /* Ingreso de resultados (~13"): refuerzo en registrar-resultados-v2.php (estilos del módulo van después del head) */
+  body.page-registrar-resultados .registrar-resultados-wrap #sidebar-mesas .card-body {
+    padding-left: 0.45rem !important;
+    padding-right: 0.45rem !important;
+  }
+}
+
+/* Colores originales (resources/views/tournament/parts/cuadricula.php) */
+html.cuadricula-scroll-root {
+  --color-bg: #f4f6f8;
+  --color-surface: #ffffff;
+  --color-iden-bg: #4ade80;
+  --color-iden-text: #000000;
+  --color-mesa-bg: #60a5fa;
+  --color-mesa-text: #000000;
+  --color-border: #0f172a;
+  --color-separator: #fb923c;
+  --color-row-hover: #e2e8f0;
+  --color-bye-bg: #fef08a;
+}
+
+html.cuadricula-scroll-root,
+html.cuadricula-scroll-root body {
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  overflow-x: hidden !important;
+  overflow-y: hidden !important;
+  background: var(--color-bg) !important;
+}
+
+.cuadricula-shell {
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  overflow-x: hidden !important;
+  overflow-y: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 0 !important;
+  box-sizing: border-box !important;
+  background: var(--color-surface) !important;
+}
+
+.cuadricula-shell .cuadricula-header,
+.cuadricula-shell .cuadricula-meta {
+  flex-shrink: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.matrix-scroll {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  overflow-x: hidden !important;
+  overflow-y: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+#matrixMount {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  overflow-x: hidden !important;
+  overflow-y: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.cuadricula-shell .cuadricula-serie {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  overflow-x: hidden !important;
+  overflow-y: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.cuadricula-shell .cuadricula-grid-wrap {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  overflow-x: hidden !important;
+  overflow-y: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+@media screen {
+  .cuadricula-serie.is-hidden-screen {
+    display: none !important;
+  }
+}
+
+.matrix-header {
+  height: calc(4.5vh * 0.95) !important;
+  min-height: calc(4.5vh * 0.95) !important;
+  max-height: calc(4.5vh * 0.95) !important;
+}
+
+.matrix-row {
+  height: calc(5.8vh * 0.95) !important;
+  min-height: calc(5.8vh * 0.95) !important;
+  max-height: calc(5.8vh * 0.95) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.cuadricula-matrix-grid.grilla-pantalla {
+  display: grid !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  flex: 0 0 auto !important;
+  flex-shrink: 0 !important;
+  align-self: stretch !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  grid-template-columns: repeat(16, 1fr) !important;
+  grid-template-rows: calc(4.5vh * 0.95) repeat(12, calc(5.8vh * 0.95)) !important;
+  grid-auto-rows: calc(5.8vh * 0.95) !important;
+  gap: 0 !important;
+  row-gap: 0 !important;
+  column-gap: 0 !important;
+  overflow: hidden !important;
+  overflow-x: hidden !important;
+  overflow-y: hidden !important;
+}
+
+/* Contenedor principal de la rejilla */
+.matrix-grid {
+  height: 98vh !important;
+  max-height: 98vh !important;
+  gap: 0 !important;
+  row-gap: 0 !important;
+  column-gap: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  overflow-x: hidden !important;
+  overflow-y: hidden !important;
+  box-sizing: border-box !important;
+}
+
+.cuadricula-matrix-grid.grilla-pantalla .matrix-cell {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  font-size: 2.4vh !important;
+  font-weight: 600 !important;
+  box-sizing: border-box !important;
+  min-height: 0 !important;
+  line-height: 1.05 !important;
+  white-space: nowrap !important;
+  overflow: visible !important;
+  box-shadow:
+    inset 0 -0.5px 0 0 var(--color-border),
+    inset -0.5px 0 0 0 var(--color-border) !important;
+}
+
+/* ID de jugador (no cabecera IDEN/MESA): máximo contraste */
+.cuadricula-matrix-grid.grilla-pantalla .matrix-cell.matrix-iden:not(.matrix-header) {
+  font-weight: 800 !important;
+}
+
+.cuadricula-matrix-grid.grilla-pantalla .matrix-iden {
+  background: var(--color-iden-bg) !important;
+  color: var(--color-iden-text) !important;
+}
+
+.cuadricula-matrix-grid.grilla-pantalla .matrix-mesa {
+  background: var(--color-mesa-bg) !important;
+  color: var(--color-mesa-text) !important;
+}
+
+/* Mesa: número y letra separados, tipografía en negrita */
+.cuadricula-matrix-grid.grilla-pantalla .matrix-mesa .matrix-mesa-label {
+  display: inline-flex !important;
+  align-items: baseline !important;
+  justify-content: center !important;
+  gap: 0.45em !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.02em !important;
+}
+.cuadricula-matrix-grid.grilla-pantalla .matrix-mesa .matrix-mesa-num {
+  font-variant-numeric: tabular-nums !important;
+  font-weight: 800 !important;
+}
+.cuadricula-matrix-grid.grilla-pantalla .matrix-mesa .matrix-mesa-letra {
+  font-weight: 800 !important;
+  font-size: 1.08em !important;
+  letter-spacing: 0.08em !important;
+}
+
+.cuadricula-matrix-grid.grilla-pantalla .matrix-bye {
+  background: var(--color-bye-bg) !important;
+  font-style: italic !important;
+}
+
+.cuadricula-matrix-grid.grilla-pantalla .matrix-cell:nth-child(2n) {
+  box-shadow:
+    inset 0 -0.5px 0 0 var(--color-border),
+    inset -2px 0 0 0 var(--color-separator) !important;
+}
+
+.cuadricula-matrix-grid.grilla-pantalla .matrix-cell.is-row-hover {
+  filter: brightness(0.94);
+}
+
+/* Legacy: grilla-agil / grilla-master */
+.matrix-grid.grilla-agil .matrix-row,
+.matrix-grid.grilla-master .matrix-row {
+  display: grid !important;
+  width: 100% !important;
+  height: calc(5.8vh * 0.95) !important;
+  min-height: calc(5.8vh * 0.95) !important;
+  max-height: calc(5.8vh * 0.95) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  align-items: center !important;
+  overflow: hidden !important;
+}
+
+.matrix-grid.grilla-agil .matrix-row:first-child,
+.matrix-grid.grilla-master .matrix-row:first-child {
+  height: calc(4.5vh * 0.95) !important;
+  min-height: calc(4.5vh * 0.95) !important;
+  max-height: calc(4.5vh * 0.95) !important;
+}
+
+.matrix-grid.grilla-agil .matrix-row {
+  grid-template-columns: repeat(6, 1fr) !important;
+}
+
+.matrix-grid.grilla-master .matrix-row {
+  grid-template-columns: repeat(8, 1fr) !important;
+}
+
+.matrix-grid.grilla-agil .matrix-cell,
+.matrix-grid.grilla-master .matrix-cell {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  font-size: 2.4vh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  border: none !important;
+  box-shadow:
+    inset 0 -0.5px 0 0 var(--color-border),
+    inset -0.5px 0 0 0 var(--color-border) !important;
+}
+
+.matrix-grid.grilla-agil .matrix-cell.matrix-iden:not(.matrix-header),
+.matrix-grid.grilla-master .matrix-cell.matrix-iden:not(.matrix-header) {
+  font-weight: 800 !important;
+}
+
+.matrix-grid.grilla-agil .matrix-iden {
+  background: var(--color-iden-bg) !important;
+  color: var(--color-iden-text) !important;
+}
+
+.matrix-grid.grilla-agil .matrix-mesa {
+  background: var(--color-mesa-bg) !important;
+  color: var(--color-mesa-text) !important;
+}
+
+.matrix-grid.grilla-master .matrix-iden {
+  background: var(--color-iden-bg) !important;
+  color: var(--color-iden-text) !important;
+}
+
+.matrix-grid.grilla-master .matrix-mesa {
+  background: var(--color-mesa-bg) !important;
+  color: var(--color-mesa-text) !important;
+}
+
+/* Cuadrícula equipos / pantallas 1366×768: tipografía más compacta, sin scroll horizontal */
+@media (max-width: 1366px) and (max-height: 768px) {
+  .cuadricula-matrix-grid.grilla-pantalla .matrix-cell {
+    font-size: 1.75vh !important;
+    font-weight: 600 !important;
+  }
+  .cuadricula-matrix-grid.grilla-pantalla .matrix-header {
+    font-size: 1.55vh !important;
+  }
+  body.cuadricula-equipos-v3 .cuadricula-matrix-grid.grilla-pantalla .matrix-cell {
+    font-size: 1.65vh !important;
+  }
+}

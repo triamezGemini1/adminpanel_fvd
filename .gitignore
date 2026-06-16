@@ -1,0 +1,33 @@
+.env
+.env.local
+.env.*.local
+.env.ftp.local
+/vendor/
+
+# Subidas y caché (mantener estructura; no versionar contenido)
+/upload/*
+!/upload/.gitkeep
+/uploads/*
+!/uploads/.gitkeep
+/public/upload/*
+!/public/upload/.gitkeep
+/storage/cache/*
+!/storage/cache/.gitkeep
+/logs/*
+!/logs/.gitkeep
+
+# Paquetes ZIP de despliegue (generados localmente)
+/dist/
+
+# Volcados de BD locales
+/database/*.sql
+*.sql.gz
+
+# IDE / SO
+.idea/
+.vscode/
+Thumbs.db
+desktop.ini
+
+# Dependencias Node (si aplica)
+/node_modules/

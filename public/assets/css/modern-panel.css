@@ -1,0 +1,1598 @@
+/**
+ * Panel de Control - Alta Gama
+ * Inter, peso base 300. Títulos 400/500. Escala: móvil 12px, escritorio 13px (-20%).
+ * line-height 1.4. Labels 11px. Nitidez: -webkit-font-smoothing: antialiased.
+ */
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-weight: 300;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+}
+
+/* ========== BASE: MÓVIL (12px) ========== */
+html {
+  font-size: 12px;
+}
+
+.tw-panel {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-weight: 300;
+  box-sizing: border-box;
+  width: 100% !important;
+  max-width: 100%;
+  padding: 0.5rem;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+}
+
+.tw-panel * {
+  box-sizing: border-box;
+}
+
+.tw-panel .panel-card-title,
+.tw-panel h2,
+.tw-panel h3,
+.tw-panel h4 {
+  font-size: 1.15em;
+  font-weight: 400;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  line-height: 1.4;
+}
+
+.tw-panel .panel-card-title {
+  color: #111827;
+}
+
+.tw-panel .panel-meta,
+.tw-panel .panel-secondary {
+  color: #6b7280;
+  font-size: 1em;
+  font-weight: 300;
+}
+
+.tw-panel label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: #6b7280;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* Contenedores: bordes finos, sombra casi imperceptible */
+.tw-panel .panel-card {
+  background: #fff;
+  border-radius: 0.4rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  border: 1px solid #e0e0e0;
+  overflow: visible;
+  min-height: 100%;
+  max-width: 100%;
+  transition: box-shadow 0.2s ease;
+}
+
+.tw-panel .panel-card:hover {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.tw-panel .panel-card-header {
+  padding: 5px 10px;
+  color: #fff;
+  font-weight: 500;
+  font-size: 1.15em;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 0.4rem 0.4rem 0 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+  line-height: 1.4;
+}
+
+.tw-panel .panel-card-header i {
+  opacity: 0.95;
+}
+
+.tw-panel .panel-card-body {
+  padding: 5px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.tw-panel .panel-card-header--mesas {
+  background: linear-gradient(135deg, #10b981 0%, #14b8a6 100%);
+}
+
+.tw-panel .panel-card-header--operaciones {
+  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+}
+
+.tw-panel .panel-card-header--resultados {
+  background: linear-gradient(135deg, #f59e0b 0%, #f97316 100%);
+}
+
+/* Grid: móvil = 1 columna (stacking) */
+.tw-panel .panel-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 100%;
+}
+
+.tw-panel .panel-grid-mesas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17.5rem, 1fr));
+  gap: 1rem;
+  max-width: 100%;
+}
+
+.tw-panel .tw-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 1.85rem;
+  padding: 5px 10px;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 500;
+  border-radius: 0.35rem;
+  text-decoration: none;
+  transition: box-shadow 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+  gap: 0.4rem;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+}
+
+.tw-panel .tw-btn i {
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.tw-panel .tw-btn:hover:not(:disabled) {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.tw-panel .tw-btn:active:not(:disabled) {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.tw-panel .tw-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.tw-panel .tw-btn--cyan { background-color: #06b6d4; color: #fff; }
+.tw-panel .tw-btn--cyan:hover:not(:disabled) { background-color: #0891b2; }
+.tw-panel .tw-btn--blue { background-color: #3b82f6; color: #fff; }
+.tw-panel .tw-btn--blue:hover:not(:disabled) { background-color: #2563eb; }
+.tw-panel .tw-btn--amber { background-color: #f59e0b; color: #fff; }
+.tw-panel .tw-btn--amber:hover:not(:disabled) { background-color: #d97706; }
+.tw-panel .tw-btn--emerald { background-color: #10b981; color: #fff; }
+.tw-panel .tw-btn--emerald:hover:not(:disabled) { background-color: #059669; }
+.tw-panel .tw-btn--teal { background-color: #14b8a6; color: #fff; }
+.tw-panel .tw-btn--teal:hover:not(:disabled) { background-color: #0d9488; }
+.tw-panel .tw-btn--red { background-color: #ef4444; color: #fff; }
+.tw-panel .tw-btn--red:hover:not(:disabled) { background-color: #dc2626; }
+.tw-panel .tw-btn--purple { background-color: #a855f7; color: #fff; }
+.tw-panel .tw-btn--purple:hover:not(:disabled) { background-color: #9333ea; }
+.tw-panel .tw-btn--indigo { background-color: #6366f1; color: #fff; }
+.tw-panel .tw-btn--indigo:hover:not(:disabled) { background-color: #4f46e5; }
+.tw-panel .tw-btn--rose { background-color: #f43f5e; color: #fff; }
+.tw-panel .tw-btn--rose:hover:not(:disabled) { background-color: #e11d48; }
+.tw-panel .tw-btn--gray { background-color: #9ca3af; color: #fff; }
+.tw-panel .tw-btn--dark { background-color: #111827; color: #fff; }
+.tw-panel .tw-btn--dark:hover:not(:disabled) { background-color: #1f2937; }
+
+.tw-panel .panel-btn-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.tw-panel .panel-header {
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+  border-radius: 0.4rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.5rem;
+  color: #fff;
+}
+
+.tw-panel .panel-header-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.tw-panel .panel-header .titulo-torneo {
+  font-size: 1.15em;
+  font-weight: 400;
+  margin: 0 0 0.2rem 0;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+}
+
+.tw-panel .panel-header .meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  font-size: 1em;
+  font-weight: 300;
+  opacity: 0.95;
+  padding-top: 0.35rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.3);
+  line-height: 1.4;
+}
+
+.tw-panel .panel-header .meta i {
+  margin-right: 0.25rem;
+}
+
+.tw-panel .panel-header .torneo-id {
+  font-size: 1.4em;
+  font-weight: 500;
+  opacity: 0.9;
+  text-align: right;
+}
+
+.tw-panel .panel-header-grow {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Encabezado del torneo: ancho completo del área del panel (sin columna de ID) */
+.tw-panel .panel-header--compact {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-left: 0;
+  margin-right: 0;
+  padding: 0.45rem 0.65rem !important;
+}
+.tw-panel .panel-header--compact .panel-header-inner {
+  justify-content: center;
+  width: 100%;
+}
+.tw-panel .panel-header--compact .panel-header-grow {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Encabezado: nombre/meta a la izquierda, píldoras de torneos asociados a la derecha */
+.tw-panel .panel-header--compact .panel-header-inner.panel-header-inner--spread {
+  justify-content: space-between !important;
+  align-items: flex-start;
+  width: 100%;
+}
+.tw-panel .panel-header--compact .panel-header-inner--spread .panel-header-grow {
+  text-align: left;
+}
+.tw-panel .panel-header--compact .panel-header-inner--spread .titulo-torneo {
+  text-align: left !important;
+}
+.tw-panel .panel-header--compact .panel-header-inner--spread .meta {
+  justify-content: flex-start !important;
+}
+.tw-panel .panel-header-context {
+  flex: 0 1 auto;
+  max-width: min(100%, 50%);
+  min-width: 0;
+}
+.tw-panel .panel-header-context .tcs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+
+.tw-panel .panel-header-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.2rem;
+}
+
+.tw-panel .panel-breadcrumb .panel-breadcrumb-current {
+  font-weight: 500;
+}
+
+.tw-panel .tw-btn--ghost-white {
+  background: rgba(255, 255, 255, 0.25);
+  color: #fff;
+  cursor: pointer;
+}
+
+.tw-panel .tw-btn--ghost-white:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.tw-panel .panel-breadcrumb {
+  margin-bottom: 0.75rem;
+}
+
+.tw-panel .panel-breadcrumb ol {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: clamp(0.75rem, 1.5vw, 0.8125rem);
+  color: #6b7280;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tw-panel .panel-breadcrumb a {
+  color: #4b5563;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.tw-panel .panel-breadcrumb a:hover {
+  color: #2563eb;
+}
+
+.tw-panel .panel-breadcrumb .panel-breadcrumb-current {
+  color: #374151;
+  font-weight: 500;
+}
+
+.tw-panel #btnCronometro {
+  min-height: 1.85rem;
+  padding: 5px 10px;
+  background: linear-gradient(135deg, #0f766e 0%, #0d9488 50%, #14b8a6 100%) !important;
+  color: #fff !important;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 0.35rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: box-shadow 0.2s ease;
+  line-height: 1.4;
+}
+
+.tw-panel #btnCronometro:hover {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+
+.tw-panel #btnCronometro i {
+  margin-right: 0.5rem;
+}
+
+.tw-panel .cronometro-finalizar-torneo {
+  background: linear-gradient(135deg, #0f766e 0%, #0d9488 50%, #14b8a6 100%) !important;
+  color: #fff !important;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 0.4rem;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.5rem;
+  text-align: center;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  transition: box-shadow 0.2s ease;
+}
+
+.tw-panel .cronometro-finalizar-torneo:hover {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.tw-panel .cronometro-finalizar-torneo .cron-finalizar-label {
+  font-size: 1em;
+  font-weight: 500;
+  opacity: 0.95;
+  margin-bottom: 0.25rem;
+  line-height: 1.4;
+}
+
+.tw-panel .cronometro-finalizar-torneo .countdown-tiempo-restante {
+  font-size: 1.5em;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  margin: 0.2rem 0;
+  line-height: 1.4;
+}
+
+.tw-panel .cronometro-finalizar-torneo .cron-finalizar-hint {
+  font-size: 0.9em;
+  opacity: 0.9;
+  margin-top: 0.2rem;
+  line-height: 1.4;
+}
+
+#cronometroOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: linear-gradient(135deg, #1e1b4b 0%, #4c1d95 50%, #831843 100%);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+#cronometroOverlay .cron-box {
+  width: 90%;
+  max-width: 32.5rem;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 0.4rem;
+  padding: 1rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+#cronometroOverlay .cron-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+#cronometroOverlay .cron-header-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+#cronometroOverlay .btn-retornar-secondary {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+#cronometroOverlay .btn-retornar-secondary:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+#cronometroOverlay .btn-retornar-success {
+  width: 100%;
+  background: #22c55e;
+}
+
+#cronometroOverlay .btn-retornar-success:hover {
+  background: #16a34a;
+}
+
+#cronometroOverlay .cron-header h1 {
+  font-size: clamp(1.1rem, 2vw, 1.25rem);
+  font-weight: 500;
+  margin: 0;
+}
+
+#cronometroOverlay .btn-retornar {
+  background: #3b82f6;
+  color: #fff;
+  padding: 0.6rem 1.2rem;
+  border-radius: 0.625rem;
+  border: none;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+#cronometroOverlay .btn-retornar:hover {
+  background: #2563eb;
+}
+
+#cronometroOverlay #configPanelCron {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 0.75rem;
+  padding: 1.25rem;
+  margin-bottom: 1.25rem;
+  display: none;
+}
+
+#cronometroOverlay .config-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+#cronometroOverlay .config-grid label {
+  display: block;
+  font-weight: 500;
+  margin-bottom: 0.5rem;
+  font-size: 1rem;
+}
+
+#cronometroOverlay .config-grid input {
+  width: 100%;
+  padding: 0.75rem;
+  border-radius: 0.625rem;
+  font-size: clamp(1rem, 2vw, 1.25rem);
+  font-weight: 500;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  border: 0.125rem solid rgba(255, 255, 255, 0.3);
+}
+
+#cronometroOverlay .cron-display {
+  text-align: center;
+  padding: 1.5rem 0;
+}
+
+#cronometroOverlay #tiempoDisplayCron {
+  font-size: clamp(2.5rem, 12vw, 6rem);
+  font-weight: 900;
+  line-height: 1.1;
+  text-shadow: 0 0.25rem 1.25rem rgba(0, 0, 0, 0.4);
+}
+
+#cronometroOverlay #estadoDisplayCron {
+  font-size: clamp(1rem, 2vw, 1.25rem);
+  opacity: 0.9;
+  margin-top: 0.5rem;
+}
+
+#cronometroOverlay .cron-controles {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  margin-top: 1.5rem;
+}
+
+#cronometroOverlay .cron-controles button {
+  min-height: 2.75rem;
+  padding: 0.75rem 1.5rem;
+  border-radius: 0.625rem;
+  border: none;
+  font-size: clamp(1rem, 2vw, 1.25rem);
+  cursor: pointer;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+#cronometroOverlay .cron-controles #btnIniciarCron {
+  background: #22c55e;
+  color: #fff;
+}
+
+#cronometroOverlay .cron-controles #btnIniciarCron:hover:not(:disabled) {
+  background: #16a34a;
+  transform: translateY(-0.125rem);
+}
+
+#cronometroOverlay .cron-controles #btnDetenerCron {
+  background: #ef4444;
+  color: #fff;
+}
+
+#cronometroOverlay .cron-controles #btnDetenerCron:hover:not(:disabled) {
+  background: #dc2626;
+  transform: translateY(-0.125rem);
+}
+
+#cronometroOverlay .cron-controles button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+@keyframes cronPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.8; transform: scale(1.02); }
+}
+
+.tw-panel .alert-success,
+.tw-panel .alert-error {
+  padding: 5px 10px;
+  border-radius: 0.35rem;
+  margin-bottom: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 1em;
+  border: 1px solid;
+  line-height: 1.4;
+}
+
+.tw-panel .alert-success {
+  background: #dcfce7;
+  border-color: #22c55e;
+  color: #166534;
+}
+
+.tw-panel .alert-error {
+  background: #fee2e2;
+  border-color: #ef4444;
+  color: #991b1b;
+}
+
+.tw-panel .ronda-info {
+  background: #eff6ff;
+  border-left: 1px solid #3b82f6;
+  border-radius: 0.35rem;
+  padding: 5px 10px;
+  margin-bottom: 0.5rem;
+  line-height: 1.4;
+}
+
+.tw-panel .ronda-info .text-gray-600 {
+  color: #4b5563;
+}
+
+.tw-panel .panel-empty-hint {
+  background: #f9fafb;
+  border: 1px solid #e0e0e0;
+  border-radius: 0.35rem;
+  padding: 5px 10px;
+  text-align: center;
+  color: #6b7280;
+  font-size: 1em;
+  line-height: 1.4;
+}
+
+.tw-panel .panel-success-badge {
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid rgba(21, 128, 61, 0.3);
+  border-radius: 0.35rem;
+  padding: 5px 10px;
+  text-align: center;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.tw-panel .panel-alert-locked {
+  background: #f3f4f6;
+  border-left: 1px solid #6b7280;
+  border-radius: 0.35rem;
+  padding: 5px 10px;
+  color: #374151;
+  line-height: 1.4;
+}
+
+.tw-panel .panel-card hr {
+  border: 0;
+  border-top: 1px solid #e0e0e0;
+  margin: 0.35rem 0;
+}
+
+.tw-panel .panel-btn-badge {
+  background-color: rgba(255, 255, 255, 0.3);
+  font-size: clamp(0.8125rem, 1.5vw, 0.875rem);
+  font-weight: 500;
+}
+
+.tw-panel .panel-countdown-box {
+  background-color: #fce7f3;
+  border: 1px solid #e0e0e0;
+  border-radius: 0.35rem;
+  padding: 5px 10px;
+  line-height: 1.4;
+}
+
+.tw-panel .panel-countdown-label {
+  color: #86198f;
+  font-weight: 500;
+  margin-bottom: 0.25rem;
+}
+
+.tw-panel .panel-countdown-time {
+  color: #86198f;
+}
+
+.tw-panel .panel-countdown-hint {
+  color: #701a75;
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+}
+
+/* Utilidades (rem) */
+.tw-panel .mb-2 { margin-bottom: 0.5rem; }
+.tw-panel .mb-3 { margin-bottom: 0.75rem; }
+.tw-panel .mb-4 { margin-bottom: 1rem; }
+.tw-panel .mb-6 { margin-bottom: 1.5rem; }
+.tw-panel .mt-2 { margin-top: 0.5rem; }
+.tw-panel .flex { display: flex; }
+.tw-panel .items-center { align-items: center; }
+.tw-panel .justify-between { justify-content: space-between; }
+.tw-panel .flex-wrap { flex-wrap: wrap; }
+.tw-panel .gap-2 { gap: 0.5rem; }
+.tw-panel .gap-4 { gap: 1rem; }
+.tw-panel .text-center { text-align: center; }
+.tw-panel .text-sm { font-size: clamp(0.8125rem, 1.5vw, 0.875rem); }
+.tw-panel .text-xl { font-size: clamp(1.125rem, 2vw, 1.25rem); }
+.tw-panel .font-bold { font-weight: 500; }
+.tw-panel .font-semibold { font-weight: 500; }
+.tw-panel .text-white { color: #fff !important; }
+.tw-panel .text-gray-500 { color: #6b7280; }
+.tw-panel .text-gray-600 { color: #4b5563; }
+.tw-panel .text-gray-700 { color: #374151; }
+.tw-panel .inline-flex { display: inline-flex; }
+.tw-panel .rounded-full { border-radius: 50rem; }
+.tw-panel .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+.tw-panel .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+.tw-panel .px-4 { padding-left: 1rem; padding-right: 1rem; }
+.tw-panel .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+.tw-panel .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+.tw-panel .ml-1 { margin-left: 0.25rem; }
+.tw-panel .ml-2 { margin-left: 0.5rem; }
+.tw-panel .ml-4 { margin-left: 1rem; }
+.tw-panel .mr-1 { margin-right: 0.25rem; }
+.tw-panel .mr-2 { margin-right: 0.5rem; }
+.tw-panel .me-1 { margin-inline-end: 0.25rem; }
+.tw-panel .me-2 { margin-inline-end: 0.5rem; }
+.tw-panel .mx-2 { margin-left: 0.5rem; margin-right: 0.5rem; }
+.tw-panel .text-xs { font-size: 0.75rem; }
+.tw-panel .opacity-70 { opacity: 0.7; }
+.tw-panel .opacity-75 { opacity: 0.75; }
+.tw-panel .border { border-width: 0.0625rem; }
+.tw-panel .border-2 { border-width: 0.125rem; }
+.tw-panel .rounded-lg { border-radius: 0.75rem; }
+.tw-panel .tabular-nums { font-variant-numeric: tabular-nums; }
+.tw-panel .d-flex { display: flex; }
+.tw-panel .flex-column { flex-direction: column; }
+.tw-panel .d-inline-block { display: inline-block; }
+.tw-panel .inline { display: inline; }
+.tw-panel .w-full { width: 100%; }
+
+.tw-panel,
+.tw-panel .panel-card,
+.tw-panel .panel-card-body,
+.tw-panel .panel-card-title {
+  text-overflow: clip;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+
+/* ========== TABLET (600px): 2 columnas ========== */
+@media (min-width: 600px) {
+  .tw-panel .panel-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* ========== ESCRITORIO (768px): 13px, tablet 10" espacioso y organizado ========== */
+@media (min-width: 768px) {
+  html {
+    font-size: 13px;
+  }
+
+  .tw-panel {
+    padding: 0.6rem;
+  }
+
+  .tw-panel .panel-grid {
+    gap: 0.6rem;
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .tw-panel .panel-grid-mesas {
+    gap: 0.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  }
+}
+
+/* ========== DESKTOP (1024px): 3–4 columnas, espacioso ========== */
+@media (min-width: 1024px) {
+  .tw-panel .panel-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.65rem;
+  }
+
+  .tw-panel .panel-grid.panel-grid--wide {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* ========== Panel moderno: fallbacks (clases usadas en panel-moderno.php) ========== */
+.tw-panel * { box-sizing: border-box; }
+.tw-panel .tw-btn {
+  display: flex; align-items: center; justify-content: center; width: 100%;
+  padding: 0.77rem 1rem; font-size: 0.9rem; font-weight: 600;
+  border-radius: 0.5rem; text-decoration: none; transition: all 0.2s ease;
+  border: none; cursor: pointer;
+}
+.tw-panel .tw-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+.tw-panel .tw-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+.tw-panel .tw-btn i { margin-right: 0.5rem; font-size: 0.9rem; }
+
+.tw-panel .mb-4 { margin-bottom: 0.85rem; }
+.tw-panel .mb-6 { margin-bottom: 1.28rem; }
+.tw-panel nav ol { display: flex; align-items: center; gap: 0.43rem; font-size: 0.74rem; color: #6b7280; margin: 0; padding: 0; list-style: none; }
+.tw-panel nav a { color: #4b5563; text-decoration: none; }
+.tw-panel nav a:hover { color: #2563eb; }
+.tw-panel nav .text-gray-700 { color: #374151; font-weight: 500; }
+
+.tw-panel .panel-header {
+  background: linear-gradient(to right, #4f46e5, #7c3aed);
+  border-radius: 0.43rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+  padding: 0.64rem 0.85rem; margin-bottom: 0.64rem; color: white;
+}
+.tw-panel .panel-header-inner { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.85rem; }
+.tw-panel .panel-header .titulo-torneo { font-size: calc(1.5rem * 1.3); font-weight: 700; margin: 0 0 0.35rem 0; text-align: center; text-transform: uppercase; }
+.tw-panel .panel-header .meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.85rem; font-size: calc(0.74rem + 1px); font-weight: bold; opacity: 0.95; padding-top: 0.35rem; border-top: 2px solid rgba(255,255,255,0.6); }
+.tw-panel .panel-header .meta i { margin-right: 0.21rem; }
+.tw-panel .panel-header .torneo-id { font-size: 1.91rem; font-weight: 800; opacity: 0.8; text-align: right; }
+.tw-panel .panel-header-grow { flex: 1; min-width: 0; }
+
+.tw-panel #btnCronometro {
+  background: linear-gradient(135deg, #0f766e 0%, #0d9488 50%, #14b8a6 100%) !important;
+  color: #ffffff !important; border: none;
+}
+.tw-panel #btnCronometro:hover {
+  background: linear-gradient(135deg, #0d5d56 0%, #0f766e 50%, #0d9488 100%) !important;
+  color: #ffffff !important; transform: scale(1.02);
+  box-shadow: 0 20px 25px -5px rgba(0,0,0,0.25);
+}
+.tw-panel #btnCronometro i { margin-right: 0.75rem; }
+
+.tw-panel .cronometro-finalizar-torneo {
+  background: linear-gradient(135deg, #0f766e 0%, #0d9488 50%, #14b8a6 100%) !important;
+  color: #ffffff !important; border: none; border-radius: 0.5rem;
+  padding: 1rem 1.25rem; margin-bottom: 0.5rem; text-align: center;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.2); transition: transform 0.2s, box-shadow 0.2s;
+}
+.tw-panel .cronometro-finalizar-torneo:hover { box-shadow: 0 20px 25px -5px rgba(0,0,0,0.25); }
+.tw-panel .cronometro-finalizar-torneo .cron-finalizar-label { font-size: 0.9rem; font-weight: 600; opacity: 0.95; margin-bottom: 0.35rem; }
+.tw-panel .cronometro-finalizar-torneo .countdown-tiempo-restante { font-size: 2.5rem; font-weight: 800; letter-spacing: 0.05em; margin: 0.25rem 0; }
+.tw-panel .cronometro-finalizar-torneo .cron-finalizar-hint { font-size: 0.75rem; opacity: 0.9; margin-top: 0.25rem; }
+
+/* Cronómetro: ventana flotante desvinculada, redimensionable y con +40% fuente bold */
+#cronometroOverlay {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  width: 320px;
+  min-width: 280px;
+  min-height: 220px;
+  max-width: 90vw;
+  max-height: 90vh;
+  z-index: 99999;
+  background: linear-gradient(135deg, #1e1b4b 0%, #4c1d95 50%, #831843 100%);
+  display: none;
+  align-items: stretch;
+  justify-content: stretch;
+  color: white;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-weight: 700;
+  border-radius: 12px;
+  box-shadow: 0 25px 50px rgba(0,0,0,0.4);
+  overflow: auto;
+  resize: both;
+  pointer-events: auto;
+}
+#cronometroOverlay .cron-box {
+  width: 100%;
+  min-height: 100%;
+  background: rgba(0,0,0,0.2);
+  border-radius: 12px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+}
+#cronometroOverlay .cron-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  cursor: move;
+  user-select: none;
+}
+#cronometroOverlay .cron-header h1 { font-size: 1.2rem; font-weight: 700; margin: 0; }
+#cronometroOverlay .btn-retornar { background: #3b82f6; color: white; padding: 0.5rem 0.85rem; border-radius: 0.5rem; border: none; font-weight: 700; cursor: pointer; font-size: 0.98rem; }
+#cronometroOverlay .btn-retornar:hover { background: #2563eb; }
+#cronometroOverlay #configPanelCron { background: rgba(255,255,255,0.1); border-radius: 0.5rem; padding: 0.75rem; margin-bottom: 0.75rem; display: none; }
+#cronometroOverlay .config-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 0.5rem; }
+#cronometroOverlay .config-grid label { display: block; font-weight: 700; margin-bottom: 0.25rem; font-size: 0.98rem; }
+#cronometroOverlay .config-grid input { width: 100%; padding: 0.5rem; border-radius: 0.35rem; font-size: 1.2rem; font-weight: 700; text-align: center; background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.3); }
+#cronometroOverlay .cron-display { text-align: center; padding: 0.75rem 0; }
+#cronometroOverlay #tiempoDisplayCron { font-family: 'Arial Black', sans-serif; font-size: 2.8rem; font-weight: 900; line-height: 1.1; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+#cronometroOverlay #estadoDisplayCron { font-size: 1.05rem; font-weight: 700; opacity: 0.95; margin-top: 0.25rem; }
+#cronometroOverlay .cron-controles { display: flex; gap: 0.6rem; justify-content: center; margin-top: 0.75rem; }
+#cronometroOverlay .cron-controles button { padding: 0.6rem 1rem; border-radius: 0.5rem; border: none; font-size: 1.2rem; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+#cronometroOverlay .cron-controles #btnIniciarCron { background: #22c55e; color: white; }
+#cronometroOverlay .cron-controles #btnIniciarCron:hover:not(:disabled) { background: #16a34a; transform: scale(1.05); }
+#cronometroOverlay .cron-controles #btnDetenerCron { background: #ef4444; color: white; }
+#cronometroOverlay .cron-controles #btnDetenerCron:hover:not(:disabled) { background: #dc2626; transform: scale(1.05); }
+#cronometroOverlay .cron-controles button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+#cronometroOverlay i.fas,
+#cronometroOverlay i.far { display: none !important; }
+@keyframes cronPulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.7;transform:scale(1.05)} }
+
+.tw-panel .alert-success { background: #dcfce7; border: 1px solid #22c55e; color: #166534; padding: 0.64rem 0.85rem; border-radius: 0.43rem; margin-bottom: 0.85rem; display: flex; align-items: center; justify-content: space-between; font-size: 0.9rem; }
+.tw-panel .alert-error { background: #fee2e2; border: 1px solid #ef4444; color: #991b1b; padding: 0.64rem 0.85rem; border-radius: 0.43rem; margin-bottom: 0.85rem; display: flex; align-items: center; justify-content: space-between; font-size: 0.9rem; }
+.tw-panel .ronda-info { background: #eff6ff; border-left: 4px solid #3b82f6; border-radius: 0.43rem; padding: 0.43rem 0.64rem; margin-bottom: 0.64rem; }
+
+.tw-panel .tw-columns { display: flex; gap: 1rem; flex-wrap: wrap; align-items: stretch; }
+.tw-panel .tw-column { flex: 1 1 0; min-width: min(100%, 220px); }
+.tw-panel .w-1\/3 { width: 33.333%; min-width: min(100%, 220px); }
+.tw-panel .tw-column h3 { font-size: 1.0625rem !important; line-height: 1.35 !important; font-weight: 800 !important; letter-spacing: 0.015em; }
+.tw-panel .tw-column > .bg-white > .p-5 { padding: 0.85rem 1rem !important; }
+.tw-panel .tw-column .space-y-4 { gap: 0.52rem !important; }
+/* Títulos de columnas del panel: centrados, negro, negrita (anulan gradiente de cabecera) */
+.tw-panel .tw-column > .bg-white > div[class*="bg-gradient-to-r"] {
+  background: #f1f5f9 !important;
+  background-image: none !important;
+  border-bottom: 1px solid #e2e8f0;
+  color: #000 !important;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  text-align: center !important;
+}
+.tw-panel .tw-column > .bg-white > div[class*="bg-gradient-to-r"] h3,
+.tw-panel .tw-column > .bg-white > div[class*="bg-gradient-to-r"] h3.text-white {
+  color: #000 !important;
+  justify-content: center !important;
+  width: 100%;
+  text-align: center !important;
+}
+
+.tw-panel .bg-white { background-color: #fff; }
+.tw-panel .rounded-xl { border-radius: 0.64rem; }
+.tw-panel .shadow-md { box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1); }
+.tw-panel .border-gray-200 { border: 1px solid #e5e7eb; }
+.tw-panel .overflow-hidden { overflow: hidden; }
+.tw-panel .h-full { min-height: 100%; }
+.tw-panel .p-5 { padding: 0.64rem 0.85rem; }
+.tw-panel .space-y-4 > * + * { margin-top: 0.43rem; }
+.tw-panel .space-y-4 { display: flex; flex-direction: column; gap: 0.43rem; }
+
+.tw-panel .from-emerald-500 { background: linear-gradient(to right, #10b981, #14b8a6); }
+.tw-panel .from-blue-500 { background: linear-gradient(to right, #3b82f6, #6366f1); }
+.tw-panel .from-amber-500 { background: linear-gradient(to right, #f59e0b, #f97316); }
+.tw-panel [class*="from-emerald"] { background: linear-gradient(to right, #10b981, #14b8a6) !important; }
+.tw-panel [class*="from-blue"] { background: linear-gradient(to right, #3b82f6, #6366f1) !important; }
+.tw-panel [class*="from-amber"] { background: linear-gradient(to right, #f59e0b, #f97316) !important; }
+.tw-panel div[class*="bg-gradient-to-r"] { padding: 0.85rem 1.06rem; color: white; }
+.tw-panel .text-white { color: white !important; }
+.tw-panel .text-xl { font-size: 1.06rem; }
+.tw-panel .font-bold { font-weight: 700; }
+.tw-panel .flex { display: flex; }
+.tw-panel .items-center { align-items: center; }
+.tw-panel .mr-3 { margin-right: 0.75rem; }
+
+/* Panel: botones fondo pastel (no blanco puro), texto negro negrita; hovers ligeramente más intensos */
+.tw-panel .tw-btn.bg-blue-500,
+.tw-panel a.tw-btn[class*="bg-blue"] { background-color: #bfdbfe !important; color: #000 !important; border: 1px solid #60a5fa !important; }
+.tw-panel .tw-btn.bg-blue-500:hover,
+.tw-panel a.tw-btn[class*="bg-blue"]:hover { background-color: #93c5fd !important; }
+.tw-panel .tw-btn.bg-amber-500,
+.tw-panel a.tw-btn[class*="bg-amber"]:not([class*="amber-7"]) { background-color: #fde68a !important; color: #000 !important; border: 1px solid #fbbf24 !important; }
+.tw-panel .tw-btn.bg-amber-500:hover,
+.tw-panel a.tw-btn[class*="bg-amber"]:not([class*="amber-7"]):hover { background-color: #fcd34d !important; }
+.tw-panel .tw-btn.bg-amber-700,
+.tw-panel a.tw-btn.bg-amber-700 { background-color: #fcd34d !important; color: #000 !important; border: 1px solid #d97706 !important; }
+.tw-panel .tw-btn.bg-amber-700:hover { background-color: #fbbf24 !important; }
+.tw-panel .tw-btn.bg-emerald-500,
+.tw-panel a.tw-btn[class*="bg-emerald"] { background-color: #a7f3d0 !important; color: #000 !important; border: 1px solid #34d399 !important; }
+.tw-panel .tw-btn.bg-emerald-500:hover,
+.tw-panel a.tw-btn[class*="bg-emerald"]:hover { background-color: #6ee7b7 !important; }
+.tw-panel .tw-btn.bg-cyan-500,
+.tw-panel a.tw-btn[class*="bg-cyan"] { background-color: #a5f3fc !important; color: #000 !important; border: 1px solid #22d3ee !important; }
+.tw-panel .tw-btn.bg-cyan-500:hover,
+.tw-panel a.tw-btn[class*="bg-cyan"]:hover { background-color: #67e8f9 !important; }
+.tw-panel .tw-btn.bg-red-500,
+.tw-panel a.tw-btn[class*="bg-red"]:not([class*="red-600"]) { background-color: #fecaca !important; color: #000 !important; border: 1px solid #f87171 !important; }
+.tw-panel .tw-btn.bg-gray-400 { background-color: #d1d5db !important; color: #374151 !important; border: 1px solid #9ca3af !important; }
+.tw-panel .tw-btn.bg-purple-500,
+.tw-panel a.tw-btn[class*="bg-purple"] { background-color: #e9d5ff !important; color: #000 !important; border: 1px solid #c084fc !important; }
+.tw-panel .tw-btn.bg-purple-500:hover,
+.tw-panel a.tw-btn[class*="bg-purple"]:hover { background-color: #ddd6fe !important; }
+.tw-panel .tw-btn.bg-indigo-500,
+.tw-panel a.tw-btn[class*="bg-indigo"] { background-color: #c7d2fe !important; color: #000 !important; border: 1px solid #818cf8 !important; }
+.tw-panel .tw-btn.bg-indigo-500:hover,
+.tw-panel a.tw-btn[class*="bg-indigo"]:hover { background-color: #a5b4fc !important; }
+.tw-panel .tw-btn.bg-teal-500,
+.tw-panel a.tw-btn[class*="bg-teal"] { background-color: #99f6e4 !important; color: #000 !important; border: 1px solid #2dd4bf !important; }
+.tw-panel .tw-btn.bg-teal-500:hover,
+.tw-panel a.tw-btn[class*="bg-teal"]:hover { background-color: #5eead4 !important; }
+.tw-panel .tw-btn.bg-rose-500,
+.tw-panel a.tw-btn[class*="bg-rose"] { background-color: #fecdd3 !important; color: #000 !important; border: 1px solid #fb7185 !important; }
+.tw-panel .tw-btn.bg-rose-500:hover,
+.tw-panel a.tw-btn[class*="bg-rose"]:hover { background-color: #fda4af !important; }
+.tw-panel .tw-btn.bg-sky-600,
+.tw-panel a.tw-btn[class*="bg-sky"] { background-color: #bae6fd !important; color: #000 !important; border: 1px solid #38bdf8 !important; }
+.tw-panel .tw-btn.bg-sky-600:hover,
+.tw-panel a.tw-btn[class*="bg-sky"]:hover { background-color: #7dd3fc !important; }
+.tw-panel .tw-btn.bg-violet-600,
+.tw-panel a.tw-btn[class*="bg-violet"] { background-color: #ddd6fe !important; color: #000 !important; border: 1px solid #a78bfa !important; }
+.tw-panel .tw-btn.bg-violet-600:hover,
+.tw-panel a.tw-btn[class*="bg-violet"]:hover { background-color: #c4b5fd !important; }
+.tw-panel .tw-btn.bg-red-600,
+.tw-panel a.tw-btn[class*="bg-red-600"] { background-color: #fecaca !important; color: #000 !important; border: 1px solid #ef4444 !important; }
+.tw-panel .tw-btn.bg-red-600:hover,
+.tw-panel a.tw-btn[class*="bg-red-600"]:hover { background-color: #fca5a5 !important; }
+.tw-panel .tw-btn.bg-slate-600,
+.tw-panel a.tw-btn[class*="bg-slate-600"] { background-color: #cbd5e1 !important; color: #000 !important; border: 1px solid #64748b !important; }
+.tw-panel .tw-btn.bg-slate-600:hover,
+.tw-panel a.tw-btn[class*="bg-slate-600"]:hover { background-color: #94a3b8 !important; color: #000 !important; }
+.tw-panel a.tw-btn[class*="bg-slate-8"],
+.tw-panel a.tw-btn.bg-slate-800,
+.tw-panel .tw-btn.bg-slate-800 {
+  background-color: #e2e8f0 !important;
+  color: #0a3d47 !important;
+  border: 1px solid #94a3b8 !important;
+}
+.tw-panel a.tw-btn[class*="bg-slate-8"]:hover,
+.tw-panel a.tw-btn.bg-slate-800:hover { background-color: #cbd5e1 !important; }
+.tw-panel a.tw-btn.tw-btn--trans-access,
+.tw-panel .tw-btn.tw-btn--trans-access {
+  background-color: #ddd6fe !important;
+  color: #0a3d47 !important;
+  border: 1px solid #a78bfa !important;
+  font-weight: 700 !important;
+}
+.tw-panel a.tw-btn.tw-btn--trans-access:hover,
+.tw-panel .tw-btn.tw-btn--trans-access:hover { background-color: #c4b5fd !important; }
+.tw-panel a.tw-btn[class*="bg-purple-8"],
+.tw-panel a.tw-btn.bg-purple-800 {
+  background-color: #ede9fe !important;
+  color: #0a3d47 !important;
+  border: 1px solid #a78bfa !important;
+}
+.tw-panel a.tw-btn[class*="bg-purple-8"]:hover,
+.tw-panel a.tw-btn.bg-purple-800:hover { background-color: #ddd6fe !important; }
+.tw-panel .tw-btn.bg-gray-500 { background-color: #d1d5db !important; color: #1f2937 !important; border: 1px solid #9ca3af !important; }
+.tw-panel .tw-btn.bg-gray-800 { background-color: #e5e7eb !important; color: #000 !important; border: 1px solid #4b5563 !important; }
+.tw-panel .tw-btn.bg-gray-800:hover { background-color: #d1d5db !important; }
+.tw-panel .tw-panel-btn--alert {
+  background-color: #fecaca !important;
+  color: #000 !important;
+  border: 1px solid #f87171 !important;
+  font-weight: 700 !important;
+}
+.tw-panel .tw-panel-btn--alert:hover {
+  background-color: #fca5a5 !important;
+}
+.tw-panel .tw-panel-btn__badge {
+  margin-left: 0.45rem;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  background: #f87171;
+  color: #000;
+  font-weight: 800;
+}
+
+.tw-panel .bg-gray-100 { background-color: #f3f4f6; }
+.tw-panel .border-l-4 { border-left-width: 4px; }
+.tw-panel .border-gray-500 { border-color: #6b7280; }
+.tw-panel .text-gray-700 { color: #374151; }
+.tw-panel .font-semibold { font-weight: 600; }
+.tw-panel .bg-green-100 { background-color: #dcfce7; }
+.tw-panel .text-green-700 { color: #15803d; }
+.tw-panel .bg-gray-50 { background-color: #f9fafb; }
+.tw-panel .text-gray-500 { color: #6b7280; }
+.tw-panel .text-sm { font-size: 0.74rem; }
+
+@media (max-width: 1024px) {
+  .tw-panel .tw-columns { flex-direction: column !important; }
+  .tw-panel .tw-column { width: 100% !important; margin-bottom: 1rem; }
+}
+
+/* ========== Panel de control: +40% tipografía, bold, sin iconos (solo esta página) ========== */
+.tw-panel {
+  font-size: 0.84em;
+  font-weight: 700;
+}
+.tw-panel .tw-btn,
+.tw-panel a.tw-btn,
+.tw-panel span.tw-btn {
+  font-size: 0.91rem !important;
+  padding: 0.5rem 0.7rem;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em;
+  font-feature-settings: "kern" 1;
+  color: #0a0a0a !important;
+}
+.tw-panel .tw-btn i,
+.tw-panel a.tw-btn i {
+  display: none !important;
+}
+.tw-panel nav ol {
+  font-size: 0.616rem;
+  font-weight: 700;
+}
+.tw-panel .panel-header .titulo-torneo {
+  font-size: 1.26rem !important;
+  font-weight: 700 !important;
+}
+.tw-panel .panel-header .meta {
+  font-size: 0.616rem !important;
+  font-weight: 700 !important;
+}
+.tw-panel .text-xl {
+  font-size: 0.9rem !important;
+  font-weight: 700 !important;
+}
+.tw-panel .text-sm {
+  font-size: 0.616rem !important;
+  font-weight: 700 !important;
+}
+.tw-panel .alert-success,
+.tw-panel .alert-error {
+  font-size: 0.756rem !important;
+  padding: 0.45rem 0.6rem;
+  font-weight: 700 !important;
+}
+.tw-panel .ronda-info {
+  font-size: 0.616rem;
+  padding: 0.3rem 0.45rem;
+  font-weight: 700 !important;
+}
+.tw-panel .p-5,
+.tw-panel .space-y-4 {
+  font-size: 0.616rem;
+  padding: 0.45rem 0.6rem;
+  font-weight: 700 !important;
+}
+.tw-panel div[class*="bg-gradient-to-r"] {
+  font-size: 0.862rem;
+  padding: 0.55rem 0.75rem;
+  font-weight: 700 !important;
+}
+.tw-panel div[class*="bg-gradient-to-r"] h3 {
+  font-size: 0.862rem !important;
+  color: #fff !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em;
+}
+.tw-panel .text-xs {
+  font-size: 0.63rem !important;
+  font-weight: 700 !important;
+}
+.tw-panel .cronometro-finalizar-torneo .cron-finalizar-label {
+  font-size: 0.756rem !important;
+  font-weight: 700 !important;
+}
+.tw-panel .cronometro-finalizar-torneo .countdown-tiempo-restante {
+  font-size: 2.1rem !important;
+  font-weight: 800 !important;
+}
+.tw-panel .cronometro-finalizar-torneo .cron-finalizar-hint {
+  font-size: 0.63rem !important;
+  font-weight: 700 !important;
+}
+.tw-panel #btnCronometro {
+  font-size: 0.616rem !important;
+  padding: 0.45rem 0.6rem;
+  font-weight: 700 !important;
+}
+.tw-panel .mb-4 { margin-bottom: 0.55rem; }
+.tw-panel .mb-6 { margin-bottom: 0.85rem; }
+.tw-panel span.tw-btn.bg-gray-300 {
+  background-color: #d1d5db !important;
+  color: #374151 !important;
+  border: 1px solid #9ca3af !important;
+  font-weight: 700 !important;
+}
+
+/* ========== Panel: incrementos de fuente (nombre/logo +100%, breadcrumb +150%, meta +100%, ronda +150%, tarjetas +100%, cronómetro +100%) ========== */
+/* Nombre del torneo: 50% respecto al tamaño incrementado del panel (antes 2.52rem) */
+.tw-panel .panel-header .titulo-torneo {
+  font-size: 1.26rem !important;
+}
+/* Breadcrumb: +150% */
+.tw-panel nav[aria-label="breadcrumb"] ol,
+.tw-panel nav[aria-label="breadcrumb"] a,
+.tw-panel nav[aria-label="breadcrumb"] .text-gray-700 {
+  font-size: 1.54rem !important;
+}
+/* Línea de fecha, modalidad y rondas (meta): +100% */
+.tw-panel .panel-header .meta {
+  font-size: 1.23rem !important;
+}
+/* Información ronda actual, mesas, inscritos, pendientes: +150% */
+.tw-panel .ronda-info {
+  font-size: 1.54rem !important;
+  padding: 0.5rem 0.65rem;
+}
+.tw-panel .ronda-info .text-gray-600,
+.tw-panel .ronda-info .text-blue-600,
+.tw-panel .ronda-info .text-green-600,
+.tw-panel .ronda-info .text-indigo-600,
+.tw-panel .ronda-info .text-amber-600,
+.tw-panel .ronda-info .font-semibold {
+  font-size: 1.54rem !important;
+}
+.tw-panel .ronda-info .text-xl {
+  font-size: 2.25rem !important;
+}
+/* Títulos de las tarjetas (Gestión de Mesas, Operaciones, Resultados): +100% */
+.tw-panel div[class*="bg-gradient-to-r"] h3 {
+  font-size: 1.72rem !important;
+}
+.tw-panel div[class*="bg-gradient-to-r"] {
+  font-size: 1.72rem !important;
+}
+/* Botón Activar cronómetro: +100% */
+.tw-panel #btnCronometro {
+  font-size: 1.23rem !important;
+  padding: 0.6rem 0.9rem;
+}
+.tw-panel #btnCronometro #lblCronometro {
+  font-size: 1.23rem !important;
+}
+
+/* ========== Franja superior: 3 columnas (auditoría | cronómetro | estadísticas) ========== */
+.tw-panel .panel-top-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem 0.55rem;
+  align-items: start;
+  margin-bottom: 0.4rem;
+  width: 100%;
+  max-width: 100%;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+.tw-panel .panel-top-strip__col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.22rem;
+}
+.tw-panel .panel-top-strip__audit-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0.2rem;
+  width: 100%;
+}
+.tw-panel .panel-top-strip__audit-row .panel-badge-med {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.tw-panel .panel-top-strip__stats-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0.2rem;
+  width: 100%;
+}
+.tw-panel .panel-top-strip__stats-row .panel-badge-med {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.tw-panel .panel-top-strip__label {
+  display: block;
+  width: 100%;
+  text-align: center;
+  font-size: 0.78rem !important;
+  font-weight: 800 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #000 !important;
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+.tw-panel .panel-top-strip .panel-badge-med {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.28rem 0.35rem;
+  border-radius: 0.35rem;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: #f8fafc;
+  line-height: 1.25;
+  text-align: center;
+  min-height: 2.5rem;
+  font-size: 0.95em;
+  box-sizing: border-box;
+}
+.tw-panel .panel-badge-med__k {
+  font-size: 1em !important;
+  font-weight: 700 !important;
+  color: #334155;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+}
+.tw-panel .panel-badge-med__v {
+  font-size: 1em !important;
+  font-weight: 800 !important;
+  font-variant-numeric: tabular-nums;
+  color: #0f172a;
+  line-height: 1.25;
+  margin-top: 0.06rem;
+}
+.tw-panel .panel-badge-med__sub {
+  font-size: 1em !important;
+  font-weight: 700 !important;
+  opacity: 0.85;
+}
+.tw-panel .panel-badge-med--emerald {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+}
+.tw-panel .panel-badge-med--blue {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+.tw-panel .panel-badge-med--amber {
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+.tw-panel .panel-badge-med--indigo {
+  background: #eef2ff;
+  border-color: #c7d2fe;
+}
+.tw-panel .panel-badge-med--rose {
+  background: #fff1f2;
+  border-color: #fecdd3;
+}
+.tw-panel .panel-badge-med--slate {
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+}
+.tw-panel .panel-top-strip__paired {
+  font-size: 1em !important;
+  font-weight: 700 !important;
+  padding: 0.22rem 0.28rem;
+  border-radius: 0.28rem;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  line-height: 1.2;
+  min-height: 2.4rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.08rem;
+}
+.tw-panel .panel-top-strip__paired--active {
+  border-color: #a5b4fc;
+  background: #eef2ff;
+}
+.tw-panel .panel-top-strip__paired-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
+}
+.tw-panel .panel-top-strip__paired-meta {
+  font-size: 1em !important;
+  color: #475569;
+  font-weight: 700 !important;
+}
+.tw-panel .panel-top-strip__link-verify {
+  font-size: 1em !important;
+  font-weight: 800 !important;
+  text-align: center;
+  color: #b45309 !important;
+  text-decoration: underline;
+  padding: 0.1rem 0;
+}
+.tw-panel .panel-top-strip__bloqueo-full {
+  font-size: 0.8rem !important;
+  font-weight: 700 !important;
+  color: #b45309;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 0.28rem;
+  padding: 0.2rem 0.35rem;
+  margin-bottom: 0.25rem;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.tw-panel .panel-top-strip__cron {
+  align-items: stretch;
+  text-align: center;
+}
+.tw-panel .panel-top-strip__cron .cronometro-finalizar-torneo {
+  margin-bottom: 0.2rem !important;
+  padding: 0.15rem 0.2rem !important;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 0.28rem;
+}
+.tw-panel .panel-top-strip__cron .cronometro-finalizar-torneo .cron-finalizar-label,
+.tw-panel .panel-top-strip__cron .cronometro-finalizar-torneo .cron-finalizar-hint {
+  font-size: 1em !important;
+  margin: 0 !important;
+  line-height: 1.15 !important;
+}
+.tw-panel .panel-top-strip__cron .cronometro-finalizar-torneo .countdown-tiempo-restante {
+  font-size: 1em !important;
+  line-height: 1.1 !important;
+  margin: 0.08rem 0 !important;
+}
+.tw-panel .panel-top-strip__cerrar-form {
+  margin: 0.15rem 0 0;
+}
+.tw-panel .panel-top-strip__cerrar-btn {
+  width: 100%;
+  padding: 0.25rem 0.35rem !important;
+  font-size: 1em !important;
+  font-weight: 800 !important;
+  border: none;
+  border-radius: 0.28rem;
+  background: #1e293b;
+  color: #fff !important;
+  cursor: pointer;
+}
+.tw-panel .panel-top-strip__cron-btn {
+  width: 100%;
+  max-width: 100%;
+  padding: 0.32rem 0.35rem !important;
+  font-size: 1em !important;
+  line-height: 1.2 !important;
+  border-radius: 0.3rem;
+  border: 1px solid #0f766e;
+  background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
+  color: #fff !important;
+  font-weight: 800 !important;
+  cursor: pointer;
+  margin-top: 0.12rem;
+}
+.tw-panel .panel-top-strip__banner-link {
+  font-size: 1em !important;
+  font-weight: 700 !important;
+  color: #4f46e5 !important;
+  text-decoration: underline;
+  margin-top: 0.12rem;
+  display: block;
+  text-align: center;
+}
+/* Activar cronómetro: +80% sobre ~0.9rem ≈ 1.62rem; relieve, borde y hover/active */
+.tw-panel #btnCronometroVentana {
+  font-size: 1.62rem !important;
+  line-height: 1.25 !important;
+  padding: 0.58rem 0.95rem !important;
+  border-radius: 0.45rem;
+  border: 2px solid #0d9488;
+  background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
+  color: #fff !important;
+  font-weight: 800 !important;
+  cursor: pointer;
+  box-shadow: 0 2px 0 #0f766e, 0 4px 12px rgba(15, 118, 110, 0.35);
+  min-height: 2.75rem;
+  transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.08s ease;
+}
+.tw-panel #btnCronometroVentana:hover {
+  box-shadow: 0 3px 0 #0f766e, 0 6px 16px rgba(15, 118, 110, 0.45);
+  filter: brightness(1.05);
+}
+.tw-panel #btnCronometroVentana:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #0f766e, 0 2px 8px rgba(15, 118, 110, 0.3);
+}
+.tw-panel .panel-top-strip__cron #btnCronometroVentana {
+  width: 100%;
+  max-width: 100%;
+  display: block;
+}
+
+@media (max-width: 1024px) {
+  .tw-panel .panel-top-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem 0.55rem;
+  }
+  .tw-panel .panel-top-strip__col:nth-child(3) {
+    grid-column: 1 / -1;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 0.28rem;
+  }
+  .tw-panel .panel-top-strip__col:nth-child(3) .panel-top-strip__stats-row {
+    width: 100%;
+  }
+  .tw-panel .panel-top-strip__col:nth-child(3) .panel-top-strip__stats-row .panel-badge-med {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
+  }
+  .tw-panel .panel-top-strip__col:nth-child(3) .panel-top-strip__label {
+    width: 100%;
+  }
+}
+
+/* ========== Página «Reportes de inscritos»: tipografía a mitad (breadcrumb + título + cuerpo); botones compactos ========== */
+.tw-panel.reportes-inscritos-page nav[aria-label="breadcrumb"] ol,
+.tw-panel.reportes-inscritos-page nav[aria-label="breadcrumb"] a,
+.tw-panel.reportes-inscritos-page nav[aria-label="breadcrumb"] .text-gray-700 {
+  font-size: 1.54rem !important;
+}
+.tw-panel.reportes-inscritos-page nav[aria-label="breadcrumb"] .text-xs {
+  font-size: 0.7rem !important;
+}
+.tw-panel.reportes-inscritos-page .reportes-inscritos-card-head {
+  padding: 0.5rem 0.85rem !important;
+}
+.tw-panel.reportes-inscritos-page .reportes-inscritos-card-head h1 {
+  font-size: 1.125rem !important;
+  line-height: 1.25 !important;
+}
+/* Resumen (+150% sobre el tamaño previo ≈ ×2,5) */
+.tw-panel.reportes-inscritos-page .bg-slate-50 .text-xs.font-bold {
+  font-size: 1.575rem !important;
+}
+.tw-panel.reportes-inscritos-page .bg-slate-50 .flex.flex-wrap.gap-2 {
+  font-size: 1.575rem !important;
+}
+.tw-panel.reportes-inscritos-page .bg-slate-50 .inline-flex.items-center.rounded-full {
+  font-size: 1.5rem !important;
+  padding: 0.5rem 1.1rem !important;
+}
+.tw-panel.reportes-inscritos-page .p-5.space-y-6,
+.tw-panel.reportes-inscritos-page .p-5 {
+  font-size: 0.616rem !important;
+  padding: 0.85rem 0.95rem !important;
+  font-weight: 600 !important;
+}
+.tw-panel.reportes-inscritos-page .p-5 h2.text-sm {
+  font-size: 1.35rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.04em !important;
+}
+/* Textos bajo cada título de reporte (+100% = ×2) */
+.tw-panel.reportes-inscritos-page .p-5 p.text-sm,
+.tw-panel.reportes-inscritos-page .p-5 .text-sm.text-slate-600 {
+  font-size: 1.232rem !important;
+}
+/* Volver al panel (+100% = ×2) */
+.tw-panel.reportes-inscritos-page .p-5 a.text-sm.text-indigo-600,
+.tw-panel.reportes-inscritos-page .p-5 a.inline-flex.text-sm {
+  font-size: 1.232rem !important;
+  font-weight: 700 !important;
+}
+.tw-panel.reportes-inscritos-page .tw-btn,
+.tw-panel.reportes-inscritos-page a.tw-btn {
+  font-size: 1.36rem !important;
+  padding: 0.52rem 0.65rem !important;
+  min-height: 2.6rem !important;
+  font-weight: 800 !important;
+  border-radius: 0.4rem !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+.tw-panel.reportes-inscritos-page .tw-btn:hover,
+.tw-panel.reportes-inscritos-page a.tw-btn:hover {
+  transform: none !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12) !important;
+}
+.tw-panel.reportes-inscritos-page .tw-btn i,
+.tw-panel.reportes-inscritos-page a.tw-btn i {
+  display: inline-block !important;
+  font-size: 0.95em !important;
+  margin-right: 0.4rem !important;
+}
+.tw-panel.reportes-inscritos-page i.fas,
+.tw-panel.reportes-inscritos-page i.far,
+.tw-panel.reportes-inscritos-page i.fab {
+  display: inline-block !important;
+}
+.tw-panel.reportes-inscritos-page .flex.gap-3 {
+  gap: 0.5rem !important;
+}
+@media (max-width: 640px) {
+  .tw-panel.reportes-inscritos-page nav[aria-label="breadcrumb"] ol,
+  .tw-panel.reportes-inscritos-page nav[aria-label="breadcrumb"] a,
+  .tw-panel.reportes-inscritos-page nav[aria-label="breadcrumb"] .text-gray-700 {
+    font-size: 1rem !important;
+  }
+  .tw-panel.reportes-inscritos-page .reportes-inscritos-card-head h1 {
+    font-size: 0.95rem !important;
+  }
+}
