@@ -19,6 +19,7 @@
 
 # Paquetes ZIP de despliegue (generados localmente)
 /dist/
+/PROD_MISTORNEOS/
 
 # Volcados de BD locales
 /database/*.sql
