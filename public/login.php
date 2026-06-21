@@ -194,7 +194,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (strpos($rtLower, 'index.php') !== false
                 && strpos($rtLower, 'users/profile') === false
                 && strpos($rtLower, 'users/change_password') === false
-                && strpos($rtLower, 'page=torneo') === false) {
+                && strpos($rtLower, 'page=torneo') === false
+                && strpos($rtLower, 'page=asociacion_panel') === false
+                && strpos($rtLower, 'page=asociacion/') === false) {
                 $redirect_target = AppHelpers::publicPortalUrl();
             }
         }

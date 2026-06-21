@@ -505,7 +505,7 @@ $status_badges = [
 <div class="container-fluid">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2>
-            <i class="fas fa-user-tie me-2"></i>Solicitudes de Afiliación
+            <i class="fas fa-user-tie me-2"></i>Solicitudes de asociaciones
             <?php if ($pendientes_count > 0): ?>
                 <span class="badge bg-warning"><?= $pendientes_count ?> pendiente<?= $pendientes_count > 1 ? 's' : '' ?></span>
             <?php endif; ?>
@@ -656,7 +656,7 @@ $status_badges = [
     <div class="card">
         <div class="card-body">
             <p class="text-muted small mb-3">
-                <i class="fas fa-info-circle me-1"></i> Todas las solicitudes (usuario nuevo o usuario existente que pide registrar una organización) quedan en <strong>pendiente</strong> hasta que el administrador general las autorice.
+                <i class="fas fa-info-circle me-1"></i> Todas las solicitudes de asociaciones (usuario nuevo o usuario existente que pide registrar una organización) quedan en <strong>pendiente</strong> hasta que el administrador general las autorice.
             </p>
             <?php if (empty($solicitudes)): ?>
                 <div class="text-center py-5 text-muted">

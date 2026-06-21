@@ -125,15 +125,21 @@ final class TournamentAdminAccess
     /** Puede entrar al módulo operativo de torneos (admin completo u operador; asociación en modo institucional). */
     public static function canAccessTorneoPanel(?array $user = null): bool
     {
-        if (class_exists('FvdInstitutionalScope', false) && FvdInstitutionalScope::isEnabled()) {
+        self::ensureInstitutionalScope();
+
+        if (FvdInstitutionalScope::isEnabled()) {
             if (FvdInstitutionalScope::isAsociacionAppUser($user)) {
                 return true;
             }
 
-            return false;
+            return self::isFullTorneoAdmin($user);
         }
 
         if (self::isFullTorneoAdmin($user)) {
+            return true;
+        }
+
+        if (class_exists('Auth', false) && Auth::isOperativoSoloAsociacion()) {
             return true;
         }
 
@@ -348,15 +354,21 @@ final class TournamentAdminAccess
         }
         $entryBase = rtrim($entryBase, '/');
 
-        if (class_exists('FvdInstitutionalScope', false) && FvdInstitutionalScope::isEnabled()) {
+        self::ensureInstitutionalScope();
+
+        if (FvdInstitutionalScope::isEnabled()) {
             if (Auth::isAdminGeneral()) {
-                return $entryBase . '/index.php?page=home';
+                return AppHelpers::dashboard('home');
             }
             if (FvdInstitutionalScope::isAsociacionAppUser()) {
-                return $entryBase . '/index.php?page=asociacion_panel';
+                return AppHelpers::dashboard('asociacion_panel');
             }
 
             return AppHelpers::publicPortalUrl();
+        }
+
+        if (class_exists('Auth', false) && Auth::isOperativoSoloAsociacion()) {
+            return AppHelpers::dashboard('asociacion_panel');
         }
 
         if (self::canAccessTorneoPanel()) {
@@ -364,10 +376,17 @@ final class TournamentAdminAccess
                 return $entryBase . '/index.php?page=torneo_gestion&action=index';
             }
 
-            return $entryBase . '/index.php?page=home';
+            return AppHelpers::dashboard('home');
         }
 
         return AppHelpers::publicPortalUrl();
+    }
+
+    private static function ensureInstitutionalScope(): void
+    {
+        if (!class_exists('FvdInstitutionalScope', false)) {
+            require_once __DIR__ . '/FvdInstitutionalScope.php';
+        }
     }
 
     public static function redirectToPublicPortal(): void

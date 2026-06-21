@@ -127,6 +127,23 @@ class Auth {
       if (isset($map[$mode])) {
         $u['role'] = $map[$mode];
         $u['role_switch_mode'] = $mode;
+        if ($mode === 1 && empty($u['club_id'])) {
+          try {
+            require_once __DIR__ . '/../lib/FvdConfig.php';
+            $orgId = FvdConfig::ORGANIZACION_ID;
+            $stClub = DB::pdo()->prepare('SELECT id FROM clubes WHERE estatus = 1 AND (cod_org = ? OR organizacion_id = ?) ORDER BY id ASC LIMIT 1');
+            $stClub->execute([$orgId, $orgId]);
+            $clubPrueba = (int) $stClub->fetchColumn();
+            if ($clubPrueba <= 0) {
+              $clubPrueba = (int) DB::pdo()->query('SELECT id FROM clubes WHERE estatus = 1 ORDER BY id ASC LIMIT 1')->fetchColumn();
+            }
+            if ($clubPrueba > 0) {
+              $u['club_id'] = $clubPrueba;
+            }
+          } catch (Throwable $e) {
+            // modo prueba sin club de referencia
+          }
+        }
       }
     }
     if ($u !== null && !isset($u['id']) && isset($u['user_id'])) {

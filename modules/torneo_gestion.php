@@ -36,8 +36,11 @@ if (! defined('TORNEO_GESTION_SKIP_AUTH') || ! TORNEO_GESTION_SKIP_AUTH) {
     $is_admin_torneo = Auth::isAdminTorneo();
     $is_admin_club = Auth::isAdminClub();
 
-    if (Auth::isOperativoSoloAsociacion() && !defined('TORNEO_GESTION_OPERATIVO_VALIDATED')) {
-        require_once __DIR__ . '/../lib/AsociacionAdminHelper.php';
+    require_once __DIR__ . '/../lib/AsociacionAdminHelper.php';
+    $esPanelAsocTorneo = Auth::isOperativoSoloAsociacion()
+        || (Auth::isAdminGeneral() && AsociacionAdminHelper::enContextoAdminAsoc());
+
+    if ($esPanelAsocTorneo && !defined('TORNEO_GESTION_OPERATIVO_VALIDATED')) {
         require_once __DIR__ . '/../lib/app_helpers.php';
         $accionOper = trim((string) ($_GET['action'] ?? 'index'));
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
@@ -47,16 +50,16 @@ if (! defined('TORNEO_GESTION_SKIP_AUTH') || ! TORNEO_GESTION_SKIP_AUTH) {
         if (in_array($accionOper, ['', 'index', 'panel'], true)) {
             $redirQs = $torneoOper > 0 ? ['torneo_id' => $torneoOper] : [];
             if (!headers_sent()) {
-                header('Location: ' . AppHelpers::dashboard('asociacion_panel', $redirQs));
+                header('Location: ' . AppHelpers::dashboardAsociacionPanel($redirQs));
                 exit;
             }
-            echo '<div class="alert alert-info m-3"><a href="' . htmlspecialchars(AppHelpers::dashboard('asociacion_panel', $redirQs)) . '">Ir al panel de asociación</a></div>';
+            echo '<div class="alert alert-info m-3"><a href="' . htmlspecialchars(AppHelpers::dashboardAsociacionPanel($redirQs)) . '">Ir al panel de asociación</a></div>';
             return;
         }
         if (!AsociacionAdminHelper::accionTorneoGestionPermitida($accionOper)) {
             $denyQs = $torneoOper > 0 ? ['torneo_id' => $torneoOper] : [];
             $denyQs['error'] = 'No tiene permiso para gestionar el torneo. Use el panel de asociación.';
-            $urlPanel = AppHelpers::dashboard('asociacion_panel', $denyQs);
+            $urlPanel = AppHelpers::dashboardAsociacionPanel($denyQs);
             if (!headers_sent()) {
                 header('Location: ' . $urlPanel);
                 exit;
@@ -65,7 +68,7 @@ if (! defined('TORNEO_GESTION_SKIP_AUTH') || ! TORNEO_GESTION_SKIP_AUTH) {
             return;
         }
         if ($torneoOper > 0 && !Auth::canAccessTournament($torneoOper)) {
-            $urlPanel = AppHelpers::dashboard('asociacion_panel', [
+            $urlPanel = AppHelpers::dashboardAsociacionPanel([
                 'error' => 'Torneo fuera del ámbito de su asociación.',
             ]);
             if (!headers_sent()) {
@@ -95,10 +98,21 @@ function getBaseUrl() {
 
 // Función auxiliar para construir URLs de redirección
 function buildRedirectUrl($action, $params = []) {
-    if ($action === 'panel' && class_exists('Auth') && Auth::isOperativoSoloAsociacion()) {
-        $tid = (int) ($params['torneo_id'] ?? 0);
+    if (class_exists('Auth')) {
+        require_once __DIR__ . '/../lib/AsociacionAdminHelper.php';
         require_once __DIR__ . '/../lib/app_helpers.php';
-        return AppHelpers::dashboard('asociacion_panel', $tid > 0 ? ['torneo_id' => $tid] : []);
+        $esPanelAsoc = Auth::isOperativoSoloAsociacion()
+            || (Auth::isAdminGeneral() && AsociacionAdminHelper::enContextoAdminAsoc());
+        if ($esPanelAsoc) {
+            if ($action === 'panel') {
+                $tid = (int) ($params['torneo_id'] ?? 0);
+
+                return AppHelpers::dashboardAsociacionPanel($tid > 0 ? ['torneo_id' => $tid] : []);
+            }
+            $q = array_merge(['action' => $action], $params);
+
+            return AppHelpers::dashboard('torneo_gestion', $q);
+        }
     }
 
     $base = getBaseUrl();
@@ -318,8 +332,10 @@ function reporteInscritosLogoDataUri(?string $relativePath): string {
 
 /**
  * Inscritos del torneo agrupados por asociación (club) y equipo (nombre lógico).
+ *
+ * @param int|null $clubIdSolo Si se indica, solo integrantes de esa asociación (panel operativo).
  */
-function torneoGestionInscripcionesEquiposAgrupadas(PDO $pdo, int $torneoId): array {
+function torneoGestionInscripcionesEquiposAgrupadas(PDO $pdo, int $torneoId, ?int $clubIdSolo = null): array {
     $usuarioTelefonoCoalesce = usuariosTelefonoCoalesceDosAliases($pdo);
     $exprInsNumfvd = inscritosColumnExists($pdo, 'numfvd') ? 'COALESCE(i.numfvd, 0)' : '0';
     $exprInsCedula = inscritosColumnExists($pdo, 'cedula') ? 'i.cedula' : "''";
@@ -345,6 +361,17 @@ function torneoGestionInscripcionesEquiposAgrupadas(PDO $pdo, int $torneoId): ar
     ");
     $stmt->execute([$torneoId]);
     $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    if ($clubIdSolo !== null && $clubIdSolo > 0) {
+        require_once __DIR__ . '/../lib/AsociacionAdminHelper.php';
+        $rows = array_values(array_filter(
+            $rows,
+            static fn (array $r): bool => AsociacionAdminHelper::usuarioPerteneceAClub(
+                $pdo,
+                (int) ($r['id_usuario'] ?? 0),
+                $clubIdSolo
+            )
+        ));
+    }
     $agrupado = [];
     foreach ($rows as $r) {
         $asoc = (string)($r['asociacion_nombre'] ?? 'Sin asociación');
@@ -358,6 +385,21 @@ function torneoGestionInscripcionesEquiposAgrupadas(PDO $pdo, int $torneoId): ar
         $agrupado[$asoc][$equipo][] = $r;
     }
     return $agrupado;
+}
+
+/**
+ * Club de la asociación activa para filtrar exportaciones (panel operativo).
+ */
+function torneoGestionClubFiltroAsociacionActiva(PDO $pdo): ?int
+{
+    if (!class_exists('Auth', false) || !Auth::isOperativoSoloAsociacion()) {
+        return null;
+    }
+    require_once __DIR__ . '/../lib/AsociacionAdminHelper.php';
+    $ctx = AsociacionAdminHelper::contextoInscripcionOperativa($pdo);
+    $cid = $ctx !== null ? (int) ($ctx['club_id'] ?? 0) : 0;
+
+    return $cid > 0 ? $cid : null;
 }
 
 /**
@@ -920,7 +962,7 @@ if ($action === 'inscripciones_export_xls' && ($_SERVER['REQUEST_METHOD'] ?? '')
         http_response_code(404);
         exit('Torneo no encontrado');
     }
-    $agrupado = torneoGestionInscripcionesEquiposAgrupadas($pdo, $torneo_id);
+    $agrupado = torneoGestionInscripcionesEquiposAgrupadas($pdo, $torneo_id, torneoGestionClubFiltroAsociacionActiva($pdo));
     $filename = 'inscritos_torneo_' . $torneo_id . '_' . date('Y-m-d_His') . '.xls';
     header('Content-Type: application/vnd.ms-excel; charset=utf-8');
     header('Content-Disposition: attachment; filename="' . $filename . '"');
@@ -1246,7 +1288,7 @@ if ($action === 'inscripciones_export_pdf' && ($_SERVER['REQUEST_METHOD'] ?? '')
         http_response_code(404);
         exit('Torneo no encontrado');
     }
-    $agrupado = torneoGestionInscripcionesEquiposAgrupadas($pdo, $torneo_id);
+    $agrupado = torneoGestionInscripcionesEquiposAgrupadas($pdo, $torneo_id, torneoGestionClubFiltroAsociacionActiva($pdo));
     $esc = static fn ($v): string => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
     $html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><style>@page{size:letter landscape;margin:10mm}body{font-family:DejaVu Sans,sans-serif;font-size:8pt}table{width:100%;border-collapse:collapse;margin-bottom:10px}th,td{border:1px solid #666;padding:2px 4px}th{background:#eee}.titulo{font-size:14pt;font-weight:bold;text-align:center;margin:0 0 8px 0}.asoc{background:#dbeafe;font-weight:bold}.equipo{background:#f3f4f6;font-weight:bold}</style></head><body>';
     $html .= '<p class="titulo">' . $esc($torneo['nombre'] ?? '') . '</p>';
@@ -1312,7 +1354,7 @@ if ($action === 'inscripciones_reporte_detallado_pdf' && ($_SERVER['REQUEST_METH
         http_response_code(404);
         exit('Torneo no encontrado');
     }
-    $agrupado = torneoGestionInscripcionesEquiposAgrupadas($pdo, $torneo_id);
+    $agrupado = torneoGestionInscripcionesEquiposAgrupadas($pdo, $torneo_id, torneoGestionClubFiltroAsociacionActiva($pdo));
     $esc = static fn ($v): string => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
     $logoHtml = ($enc['org_logo_data_uri'] ?? '') !== ''
         ? '<img src="' . $esc($enc['org_logo_data_uri']) . '" style="max-height:56px;max-width:140px;object-fit:contain;" alt="" />'
@@ -1375,7 +1417,7 @@ if ($action === 'inscripciones_reporte_detallado_xls' && ($_SERVER['REQUEST_METH
         http_response_code(404);
         exit('Torneo no encontrado');
     }
-    $agrupado = torneoGestionInscripcionesEquiposAgrupadas($pdo, $torneo_id);
+    $agrupado = torneoGestionInscripcionesEquiposAgrupadas($pdo, $torneo_id, torneoGestionClubFiltroAsociacionActiva($pdo));
     $esc = static fn ($v): string => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
     $filename = 'inscritos_detallado_torneo_' . $torneo_id . '_' . date('Y-m-d_His') . '.xls';
     header('Content-Type: application/vnd.ms-excel; charset=utf-8');
@@ -3534,6 +3576,12 @@ function obtenerDatosPosiciones($torneo_id, $genero_get = null) {
  */
 function obtenerDatosInscripciones($torneo_id) {
     $pdo = DB::pdo();
+    require_once __DIR__ . '/../lib/AsociacionAdminHelper.php';
+    require_once __DIR__ . '/../lib/FinanzasAsociacionData.php';
+    require_once __DIR__ . '/../lib/ClubHelper.php';
+
+    $ctxOp = AsociacionAdminHelper::contextoPanelAsociacionActivo($pdo);
+    $asocBranding = $ctxOp !== null ? AsociacionAdminHelper::brandingOperativo($pdo) : null;
     
     $orgJoin = torneoOrgJoinExpr('t', 'o');
     $stmt = $pdo->prepare("SELECT t.*, COALESCE(o.nombre, c.nombre) AS club_nombre
@@ -3550,23 +3598,47 @@ function obtenerDatosInscripciones($torneo_id) {
     // Confirmar/Retirar: permitido mientras el torneo no esté cerrado (locked)
     $torneo_cerrado = (int)($torneo['locked'] ?? 0) === 1;
     $puede_confirmar_retirar = !$torneo_cerrado;
+
+    $whereEntidadSql = '';
+    $whereEntidadParams = [];
+    if ($ctxOp !== null) {
+        $entidadId = (int) ($ctxOp['entidad_id'] ?? 0);
+        $clubIdOp = (int) ($ctxOp['club_id'] ?? 0);
+        if ($entidadId <= 0 && $clubIdOp > 0) {
+            $clubRowOp = AsociacionAdminHelper::clubFilasOperativasPorId($pdo, $clubIdOp);
+            if ($clubRowOp !== null) {
+                $entidadId = ClubHelper::codigoAsociacionDesdeClubRow($clubRowOp);
+            }
+        }
+        if ($entidadId > 0) {
+            [$wEnt, $pEnt] = FinanzasAsociacionData::whereInscritoEnEntidad($pdo, 'i', $entidadId);
+            if ($clubIdOp > 0) {
+                $wEnt = '(' . $wEnt . ' OR i.id_club = ?)';
+                $pEnt[] = $clubIdOp;
+            }
+            $whereEntidadSql = ' AND (' . $wEnt . ')';
+            $whereEntidadParams = $pEnt;
+        }
+    }
     
-    // Obtener TODOS los inscritos del torneo (cualquier estatus) para confirmar o retirar
+    // Obtener inscritos del torneo (filtrados por asociación activa en panel operativo)
     $sql = "SELECT 
                 i.*,
                 u.nombre as nombre_completo,
                 u.username,
                 u.sexo,
-                c.nombre as nombre_club,
-                c.id as club_id
+                u.entidad AS usuario_entidad,
+                COALESCE(NULLIF(TRIM(c.nombre), ''), NULLIF(TRIM(c2.nombre), ''), 'Sin Club') as nombre_club,
+                COALESCE(NULLIF(i.id_club, 0), NULLIF(u.club_id, 0), NULLIF(u.entidad, 0), 0) as club_id
             FROM inscritos i
             INNER JOIN usuarios u ON i.id_usuario = u.id
-            LEFT JOIN clubes c ON i.id_club = c.id
-            WHERE i.torneo_id = ?
-            ORDER BY c.nombre ASC, u.nombre ASC";
+            LEFT JOIN clubes c ON c.id = i.id_club
+            LEFT JOIN clubes c2 ON c2.id = COALESCE(NULLIF(u.club_id, 0), NULLIF(u.entidad, 0))
+            WHERE i.torneo_id = ?{$whereEntidadSql}
+            ORDER BY nombre_club ASC, u.nombre ASC";
     
     $stmt = $pdo->prepare($sql);
-    $stmt->execute([$torneo_id]);
+    $stmt->execute(array_merge([$torneo_id], $whereEntidadParams));
     $inscritos = $stmt->fetchAll(PDO::FETCH_ASSOC);
     
     // Estadísticas
@@ -3615,6 +3687,25 @@ function obtenerDatosInscripciones($torneo_id) {
         (int) $torneo_id,
         (int) ($torneo['modalidad'] ?? 0)
     );
+    if ($ctxOp !== null) {
+        $equiposActivos = 0;
+        $modalidadTor = (int) ($torneo['modalidad'] ?? 0);
+        if (in_array($modalidadTor, [2, 3, 4], true)) {
+            $codigosEquipo = [];
+            foreach ($inscritos as $insRow) {
+                $ce = trim((string) ($insRow['codigo_equipo'] ?? ''));
+                if ($ce !== '') {
+                    $codigosEquipo[$ce] = true;
+                }
+            }
+            $equiposActivos = count($codigosEquipo);
+        }
+        $contadores_inscripcion = [
+            'inscritos_total' => $total_inscritos,
+            'jugadores_confirmados' => $confirmados,
+            'equipos_activos' => $equiposActivos,
+        ];
+    }
 
     return [
         'torneo' => $torneo,
@@ -3627,6 +3718,8 @@ function obtenerDatosInscripciones($torneo_id) {
         'torneo_iniciado' => $torneo_iniciado,
         'puede_confirmar_retirar' => $puede_confirmar_retirar,
         'contadores_inscripcion' => $contadores_inscripcion,
+        'asoc_branding' => $asocBranding,
+        'inscripcion_solo_asociacion' => $ctxOp !== null,
     ];
 }
 
@@ -4760,7 +4853,7 @@ function obtenerDatosInscribirSitio($torneo_id, $user_id, $is_admin_general) {
     $club_forzado_id = 0;
     $club_forzado_nombre = '';
     require_once __DIR__ . '/../lib/AsociacionAdminHelper.php';
-    $ctxOp = AsociacionAdminHelper::contextoInscripcionOperativa($pdo);
+    $ctxOp = AsociacionAdminHelper::contextoAsociacionActivaInscripcionSitio($pdo, null, null, $torneo_id);
     if ($ctxOp !== null && ($ctxOp['club_id'] ?? 0) > 0) {
         $inscripcion_operativo_asoc = true;
         $club_forzado_id = (int) $ctxOp['club_id'];
@@ -4772,6 +4865,9 @@ function obtenerDatosInscribirSitio($torneo_id, $user_id, $is_admin_general) {
             $uClub = (int) ($u['club_id'] ?? 0);
 
             return $uEnt === $eid || $uClub === $cid;
+        }));
+        $usuarios_inscritos = array_values(array_filter($usuarios_inscritos, static function ($i) use ($cid) {
+            return (int) ($i['id_club'] ?? 0) === $cid;
         }));
         $clubes_disponibles = [['id' => $club_forzado_id, 'nombre' => $club_forzado_nombre]];
     }
@@ -6228,11 +6324,11 @@ function actualizarEstadisticasManual($torneo_id, $user_id, $is_admin_general) {
         
         actualizarEstadisticasInscritos($torneo_id, true);
         $_SESSION['success'] = 'Estadísticas y clasificación actualizadas exitosamente';
-        
+
     } catch (Exception $e) {
         $_SESSION['error'] = 'Error al actualizar estadísticas: ' . $e->getMessage();
     }
-    
+
         header('Location: ' . buildRedirectUrl('panel', ['torneo_id' => $torneo_id]));
         exit;
 }

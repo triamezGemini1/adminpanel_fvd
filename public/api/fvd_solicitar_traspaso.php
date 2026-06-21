@@ -9,6 +9,7 @@ require_once __DIR__ . '/../../config/auth.php';
 require_once __DIR__ . '/../../config/db.php';
 require_once __DIR__ . '/../../config/csrf.php';
 require_once __DIR__ . '/../../lib/AsociacionAdminHelper.php';
+require_once __DIR__ . '/../../lib/FvdAfiliacionAtletaService.php';
 require_once __DIR__ . '/../../lib/FvdDelegadoMovimientoService.php';
 require_once __DIR__ . '/../../lib/FvdMovimientoTorneoHelper.php';
 require_once __DIR__ . '/../../lib/FvdAdminGate.php';
@@ -37,18 +38,71 @@ CSRF::validateApi();
 $userId = (int) ($data['user_id'] ?? 0);
 $torneoId = (int) ($data['torneo_id'] ?? 0);
 $dest = (int) ($data['club_destino_id'] ?? 0);
+$transferir = !empty($data['transferir_asociacion']);
 $pdo = DB::pdo();
-$club = Auth::clubOperativoAsociacion();
-if ($club === null) {
+$user = Auth::user();
+$role = (string) ($user['role'] ?? '');
+$esAdmin = Auth::isAdminGeneral();
+$clubAcceso = AsociacionAdminHelper::resolverClubApiContexto($pdo, $data);
+
+if ($clubAcceso === null) {
     http_response_code(403);
-    echo json_encode(['ok' => false, 'message' => 'Sin asociación']);
+    echo json_encode(['ok' => false, 'message' => 'Sin asociación activa.']);
+    exit;
+}
+
+$ver = FvdAfiliacionAtletaService::verificarAccesoPorId($pdo, $userId, $clubAcceso, $esAdmin);
+if (!$ver['allowed']) {
+    if (empty($ver['otra_asociacion']) || !$esAdmin) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'message' => $ver['message'] ?? 'Acceso denegado.']);
+        exit;
+    }
+}
+
+$userRow = FvdAfiliacionAtletaService::buscarPorId($pdo, $userId);
+if ($userRow === null) {
+    http_response_code(404);
+    echo json_encode(['ok' => false, 'message' => 'Atleta no encontrado.']);
     exit;
 }
 
 try {
     FvdMovimientoTorneoHelper::assertTorneoEditable($pdo, $torneoId);
-    $mid = FvdDelegadoMovimientoService::solicitarTraspaso($pdo, $userId, $torneoId, (int) $club['id'], $dest);
-    echo json_encode(['ok' => true, 'message' => 'Solicitud de traspaso registrada (ref. #' . $mid . ').', 'movimiento_id' => $mid]);
+    if ($dest < 1) {
+        throw new InvalidArgumentException('Seleccione la asociación destino del traspaso.');
+    }
+
+    if ($esAdmin && $transferir) {
+        FvdAfiliacionAtletaService::actualizarAsociacionUsuario($pdo, $userId, $dest);
+        echo json_encode([
+            'ok' => true,
+            'message' => 'Asociación del atleta actualizada correctamente.',
+        ]);
+        exit;
+    }
+
+    $clubOrigen = (int) ($clubAcceso['id'] ?? 0);
+    if ($clubOrigen < 1) {
+        $clubOrigen = FvdAfiliacionAtletaService::clubIdOrigenUsuario($pdo, $userRow);
+    }
+    if ($clubOrigen < 1) {
+        throw new InvalidArgumentException('No se pudo determinar la asociación de origen del traspaso.');
+    }
+    if (!$esAdmin && !FvdAfiliacionAtletaService::usuarioPerteneceAClubOperativo($userRow, $clubAcceso)) {
+        throw new InvalidArgumentException(
+            FvdAfiliacionAtletaService::mensajeAfiliadoOtraAsociacion(
+                (string) ($ver['asociacion_nombre'] ?? 'otra asociación')
+            )
+        );
+    }
+
+    $mid = FvdDelegadoMovimientoService::solicitarTraspaso($pdo, $userId, $torneoId, $clubOrigen, $dest);
+    echo json_encode([
+        'ok' => true,
+        'message' => 'Solicitud de traspaso registrada (ref. #' . $mid . ').',
+        'movimiento_id' => $mid,
+    ]);
 } catch (Throwable $e) {
     http_response_code(400);
     echo json_encode(['ok' => false, 'message' => $e->getMessage()]);

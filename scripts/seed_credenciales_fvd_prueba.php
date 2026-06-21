@@ -121,6 +121,15 @@ function linkAdminOrganizacion(PDO $pdo, int $userId, int $orgId): void
         ->execute([$userId, $orgId]);
 }
 
+function linkAdminClub(PDO $pdo, int $userId, ?int $clubId): void
+{
+    if ($clubId === null || $clubId <= 0) {
+        return;
+    }
+    $pdo->prepare('UPDATE clubes SET admin_club_id = ? WHERE id = ? AND estatus = 1')
+        ->execute([$userId, $clubId]);
+}
+
 $club = pickClub($pdo, $orgId);
 $entidad = pickEntidad($pdo);
 $clubId = $club['id'] ?? null;
@@ -184,6 +193,9 @@ foreach ($cuentas as $cuenta) {
     $userId = upsertUsuario($pdo, $cuenta, $hash);
     if (!empty($cuenta['link_org'])) {
         linkAdminOrganizacion($pdo, $userId, $orgId);
+    }
+    if (($cuenta['role'] ?? '') === 'admin_club' && !empty($cuenta['club_id'])) {
+        linkAdminClub($pdo, $userId, (int) $cuenta['club_id']);
     }
     printf(
         "%s\n  Usuario: %s\n  Rol:     %s\n  ID BD:   %d\n\n",

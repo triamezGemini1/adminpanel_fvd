@@ -67,9 +67,9 @@
     }
 }
 
-/* Formulario afiliación: título centrado y reparto 60% datos / 40% imágenes */
+/* Formulario afiliación: 60% formulario + imágenes | 40% listado */
 .fvd-afiliacion-wrap .afiliacion-card--form {
-    max-width: 980px;
+    max-width: 1280px;
 }
 
 .fvd-afiliacion-wrap .afiliacion-title-center {
@@ -97,7 +97,311 @@
     line-height: 1.4;
 }
 
-.fvd-afiliacion-wrap .afiliacion-split-6040 {
+.fvd-afiliacion-wrap .afiliacion-aviso-asoc {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin: -0.35rem auto 1rem;
+    max-width: 720px;
+    padding: 0.65rem 0.85rem;
+    border-radius: 8px;
+    font-weight: 600;
+    text-align: center;
+}
+
+.fvd-afiliacion-wrap .afiliacion-aviso-asoc--info {
+    background: rgba(100, 181, 246, 0.14);
+    border: 1px solid rgba(100, 181, 246, 0.45);
+    color: #e3f2fd;
+}
+
+.fvd-afiliacion-wrap .afiliacion-aviso-asoc--warning {
+    background: rgba(255, 193, 7, 0.12);
+    border: 1px solid rgba(255, 193, 7, 0.45);
+    color: #fff3cd;
+}
+
+.fvd-afiliacion-wrap .afiliacion-form-layout--readonly .afiliacion-field input:not(#cedula),
+.fvd-afiliacion-wrap .afiliacion-form-layout--readonly .afiliacion-field select,
+.fvd-afiliacion-wrap .afiliacion-form-layout--readonly .afiliacion-field textarea,
+.fvd-afiliacion-wrap .afiliacion-form-layout--readonly input[type="file"] {
+    opacity: 0.72;
+    pointer-events: none;
+    cursor: not-allowed;
+}
+
+.fvd-afiliacion-wrap .afiliacion-field--club-admin .form-text {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.72rem;
+    color: var(--fvd-texto-suave);
+}
+
+.fvd-afiliacion-wrap .fvd-consulta-cedula {
+    margin: 0 0 1.25rem;
+    padding: 0.85rem 0.95rem;
+    border-radius: 8px;
+    border: 1px solid var(--fvd-linea-sutil);
+    background: rgba(0, 0, 0, 0.1);
+}
+
+.fvd-afiliacion-wrap .fvd-consulta-cedula__title {
+    margin: 0 0 0.35rem;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--fvd-texto-claro);
+}
+
+.fvd-afiliacion-wrap .fvd-consulta-cedula__hint {
+    margin: 0 0 0.75rem;
+    font-size: 0.78rem;
+    color: var(--fvd-texto-suave);
+    line-height: 1.45;
+}
+
+.fvd-afiliacion-wrap .fvd-consulta-cedula__form {
+    max-width: 280px;
+    margin-bottom: 0.75rem;
+}
+
+.fvd-afiliacion-wrap .fvd-consulta-cedula__datos {
+    margin-top: 0.5rem;
+}
+
+.fvd-afiliacion-wrap .fvd-consulta-cedula__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem 1rem;
+    margin-bottom: 0.85rem;
+    color: var(--fvd-texto-claro);
+}
+
+.fvd-afiliacion-wrap .fvd-consulta-cedula__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.65rem 1rem;
+}
+
+.fvd-afiliacion-wrap .fvd-consulta-cedula__field {
+    min-width: 200px;
+}
+
+.fvd-afiliacion-wrap .fvd-consulta-cedula__btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+@media (max-width: 700px) {
+    .fvd-afiliacion-wrap .fvd-consulta-cedula__grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Reportes traspaso / carnet — dos columnas 50% */
+.fvd-afiliacion-wrap.fvd-reporte-wrap--mov-split .fvd-reporte-card--wide {
+    max-width: 100%;
+}
+
+.fvd-afiliacion-wrap .fvd-mov-split {
+    display: grid;
+    grid-template-columns: minmax(0, 50%) minmax(0, 50%);
+    gap: 0.85rem 1rem;
+    align-items: start;
+}
+
+.fvd-afiliacion-wrap .fvd-mov-split__col {
+    min-width: 0;
+    border: 1px solid var(--fvd-linea-sutil);
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.12);
+    padding: 0.65rem 0.75rem;
+    min-height: 280px;
+}
+
+.fvd-afiliacion-wrap .fvd-mov-split__col--queue {
+    border-color: rgba(100, 181, 246, 0.35);
+    background: rgba(100, 181, 246, 0.08);
+}
+
+.fvd-afiliacion-wrap .fvd-mov-split__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.35rem;
+}
+
+.fvd-afiliacion-wrap .fvd-mov-split__title {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--fvd-texto-claro);
+}
+
+.fvd-afiliacion-wrap .fvd-mov-split__count {
+    flex: 0 0 auto;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.12);
+    color: var(--fvd-texto-claro);
+    border-radius: 999px;
+    padding: 0.15rem 0.5rem;
+    min-width: 1.5rem;
+    text-align: center;
+}
+
+.fvd-afiliacion-wrap .fvd-mov-split__count--queue {
+    background: rgba(100, 181, 246, 0.25);
+}
+
+.fvd-afiliacion-wrap .fvd-mov-split__hint {
+    margin: 0 0 0.5rem;
+    font-size: 0.72rem;
+    color: var(--fvd-texto-suave);
+    line-height: 1.35;
+}
+
+.fvd-afiliacion-wrap .fvd-mov-split__scroll {
+    max-height: calc(100vh - 18rem);
+    overflow: auto;
+}
+
+.fvd-afiliacion-wrap .fvd-mov-table__head th,
+.fvd-afiliacion-wrap .fvd-mov-split .fvd-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--primary-blue, #2e2e8e) !important;
+    color: #fff !important;
+    font-weight: 700;
+    box-shadow: 0 1px 0 var(--fvd-linea-sutil);
+}
+
+.fvd-afiliacion-wrap .fvd-mov-row--disp.is-active {
+    background: rgba(100, 181, 246, 0.18);
+    outline: 1px solid rgba(100, 181, 246, 0.55);
+}
+
+.fvd-afiliacion-wrap .fvd-mov-row__dest-slot {
+    min-width: 9rem;
+}
+
+.fvd-afiliacion-wrap .fvd-mov-dest-wrap .fvd-mov-dest {
+    min-width: 8rem;
+    max-width: 100%;
+}
+
+.fvd-afiliacion-wrap .fvd-mov-dest-placeholder {
+    display: block;
+    font-style: italic;
+}
+
+/* Traspasos — celdas Traspaso a y Acción separadas (cuerpo, cola derecha) */
+.fvd-afiliacion-wrap .fvd-mov-split[data-modo="traspaso"] .fvd-mov-split__col--queue .fvd-table tbody td.fvd-mov-row__dest-label {
+    background: #fe3434 !important;
+    color: #fff !important;
+    font-weight: 700 !important;
+    border-left: 3px solid rgba(0, 0, 0, 0.2);
+}
+
+.fvd-afiliacion-wrap .fvd-mov-split[data-modo="traspaso"] .fvd-mov-split__col--queue .fvd-table tbody td.fvd-mov-row__actions {
+    background: #fe3434 !important;
+    border-left: 3px solid rgba(0, 0, 0, 0.25);
+    text-align: center;
+}
+
+.fvd-afiliacion-wrap .fvd-mov-split[data-modo="traspaso"] .fvd-mov-split__col--queue .fvd-table tbody tr.fvd-mov-row--queue:hover td.fvd-mov-row__dest-label,
+.fvd-afiliacion-wrap .fvd-mov-split[data-modo="traspaso"] .fvd-mov-split__col--queue .fvd-table tbody tr.fvd-mov-row--queue:hover td.fvd-mov-row__actions {
+    background: #fe3434 !important;
+}
+
+.fvd-afiliacion-wrap .fvd-mov-split[data-modo="traspaso"] .fvd-mov-split__col--queue .fvd-table thead th.fvd-mov-col-traspaso,
+.fvd-afiliacion-wrap .fvd-mov-split[data-modo="traspaso"] .fvd-mov-split__col--queue .fvd-table thead th.fvd-mov-col-accion {
+    border-left: 2px solid rgba(255, 255, 255, 0.25);
+}
+
+.fvd-afiliacion-wrap .fvd-mov-split .fvd-table tbody td.fvd-mov-row__actions .fvd-mov-quitar {
+    background: #000 !important;
+    border: 1px solid #000 !important;
+    color: #fe3434 !important;
+    font-weight: 700 !important;
+    min-width: 4.2rem;
+    padding: 0.2rem 0.55rem;
+}
+
+.fvd-afiliacion-wrap .fvd-mov-split .fvd-table tbody td.fvd-mov-row__actions .fvd-mov-quitar:hover {
+    background: #1a1a1a !important;
+    color: #ff5555 !important;
+    border-color: #000 !important;
+}
+
+.fvd-afiliacion-wrap .fvd-mov-row {
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.fvd-afiliacion-wrap .fvd-mov-row--restaurado {
+    animation: fvd-mov-restaurado-flash 1.6s ease-out;
+}
+
+@keyframes fvd-mov-restaurado-flash {
+    0%, 20% {
+        background-color: rgba(46, 46, 142, 0.35);
+    }
+    100% {
+        background-color: transparent;
+    }
+}
+
+.fvd-afiliacion-wrap .fvd-mov-row:hover {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.fvd-afiliacion-wrap .fvd-mov-row--queue {
+    background: rgba(100, 181, 246, 0.06);
+}
+
+.fvd-afiliacion-wrap .fvd-mov-row--queue:hover {
+    background: rgba(100, 181, 246, 0.14);
+}
+
+.fvd-afiliacion-wrap .fvd-mov-row__dest-label {
+    font-size: 0.82rem;
+}
+
+.fvd-afiliacion-wrap .fvd-mov-row__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    white-space: nowrap;
+    min-width: 5rem;
+}
+
+.fvd-afiliacion-wrap .fvd-mov-row__actions .fvd-mov-dest {
+    min-width: 7rem;
+    max-width: 10rem;
+}
+
+.fvd-afiliacion-wrap .fvd-mov-row__hint {
+    white-space: nowrap;
+}
+
+@media (max-width: 960px) {
+    .fvd-afiliacion-wrap .fvd-mov-split {
+        grid-template-columns: 1fr;
+    }
+}
+
+.fvd-afiliacion-wrap .afiliacion-aviso-asoc[hidden] {
+    display: none !important;
+}
+
+.fvd-afiliacion-wrap .afiliacion-page-split {
     --fvd-w-numfvd: 7.5rem;
     display: grid;
     grid-template-columns: minmax(0, 60%) minmax(0, 40%);
@@ -105,11 +409,58 @@
     align-items: start;
 }
 
+.fvd-afiliacion-wrap .afiliacion-left-col {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    min-width: 0;
+}
+
+.fvd-afiliacion-wrap .afiliacion-list-pane {
+    min-width: 0;
+    background: rgba(0, 0, 0, 0.12);
+    border: 1px solid var(--fvd-linea-sutil);
+    border-radius: 8px;
+    padding: 0.65rem 0.75rem;
+    max-height: calc(100vh - 12rem);
+    display: flex;
+    flex-direction: column;
+}
+
+.fvd-afiliacion-wrap .afiliacion-list-pane .afiliacion-block-title {
+    margin-bottom: 0.35rem;
+}
+
+.fvd-afiliacion-wrap .afiliacion-list-meta {
+    margin: 0;
+}
+
+.fvd-afiliacion-wrap .afiliacion-list-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    margin-top: 0.25rem;
+}
+
+.fvd-afiliacion-wrap .afiliacion-list-scroll .fvd-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
 .fvd-afiliacion-wrap .afiliacion-fields-pane {
     display: flex;
     flex-direction: column;
     gap: 0.65rem;
     min-width: 0;
+}
+
+.fvd-afiliacion-wrap .afiliacion-split-6040 {
+    --fvd-w-numfvd: 7.5rem;
+    display: grid;
+    grid-template-columns: minmax(0, 60%) minmax(0, 40%);
+    gap: 1rem 1.25rem;
+    align-items: start;
 }
 
 .fvd-afiliacion-wrap .afiliacion-media-pane {
@@ -152,7 +503,38 @@
     min-width: 8rem;
 }
 
-/* Fila 2: sexo y fecha +50% cada uno (columnas 1.5fr) */
+/* Fila 2: sexo, fecha nac., categoría, Nº FVD */
+.fvd-afiliacion-wrap .afiliacion-row--line2 {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 0.85fr);
+    gap: 0.75rem;
+    align-items: flex-end;
+}
+
+/* Fila 3: teléfono y email */
+.fvd-afiliacion-wrap .afiliacion-row--line3 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.75rem;
+}
+
+.fvd-afiliacion-wrap .afiliacion-media-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: start;
+}
+
+.fvd-afiliacion-wrap .afiliacion-media-row .afiliacion-media-block {
+    min-width: 0;
+}
+
+.fvd-afiliacion-wrap .afiliacion-left-col .afiliacion-actions {
+    margin-top: 0;
+    padding-top: 0.65rem;
+}
+
+/* Fila 2 legacy (sexo + fnac) — otros formularios */
 .fvd-afiliacion-wrap .afiliacion-row--sexo-fnac {
     display: grid;
     grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.5fr);
@@ -198,8 +580,13 @@
 }
 
 @media (max-width: 900px) {
+    .fvd-afiliacion-wrap .afiliacion-page-split,
     .fvd-afiliacion-wrap .afiliacion-split-6040 {
         grid-template-columns: 1fr;
+    }
+
+    .fvd-afiliacion-wrap .afiliacion-list-pane {
+        max-height: none;
     }
 
     .fvd-afiliacion-wrap .afiliacion-field--cedula {
@@ -207,6 +594,9 @@
         max-width: 100%;
     }
 
+    .fvd-afiliacion-wrap .afiliacion-row--line2,
+    .fvd-afiliacion-wrap .afiliacion-row--line3,
+    .fvd-afiliacion-wrap .afiliacion-media-row,
     .fvd-afiliacion-wrap .afiliacion-row--sexo-fnac,
     .fvd-afiliacion-wrap .afiliacion-row--email-celular {
         grid-template-columns: 1fr;
@@ -314,6 +704,36 @@
 .fvd-afiliacion-wrap .afiliacion-preview-ph {
     color: var(--fvd-placeholder);
     font-size: 0.82rem;
+}
+
+.fvd-afiliacion-wrap .afiliacion-list-row-selectable {
+    cursor: pointer;
+}
+
+.fvd-afiliacion-wrap .afiliacion-list-row-selectable:hover,
+.fvd-afiliacion-wrap .afiliacion-list-row--active {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.fvd-afiliacion-wrap .afiliacion-page-split--solo-form {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.fvd-afiliacion-wrap .afiliacion-preview--zoom {
+    position: relative;
+    cursor: zoom-in;
+    overflow: visible;
+}
+
+.fvd-afiliacion-wrap .afiliacion-preview--zoom .afiliacion-preview-img {
+    transition: transform 0.2s ease;
+    transform-origin: center center;
+}
+
+.fvd-afiliacion-wrap .afiliacion-preview--zoom:hover .afiliacion-preview-img {
+    transform: scale(1.5);
+    z-index: 5;
+    position: relative;
 }
 
 .fvd-afiliacion-wrap .afiliacion-preview-img {

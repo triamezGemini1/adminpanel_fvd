@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/FvdMovimientoTorneoHelper.php';
 require_once __DIR__ . '/FinanzasAsociacionData.php';
+require_once __DIR__ . '/ClubHelper.php';
 
 /**
  * Reportes delegado: afiliaciones, carnets, traspasos (admin_fvd DelegadoMovimientoTorneo).
@@ -15,20 +16,47 @@ final class FvdDelegadoReporteService
      *
      * @return list<array<string, mixed>>
      */
-    public static function reporteAfiliadosConMovimiento(PDO $pdo, int $clubId, int $torneoId): array
+    public static function reporteAfiliadosConMovimiento(PDO $pdo, int $clubId, int $torneoId, ?array $clubRow = null): array
     {
         if ($clubId < 1 || $torneoId < 1 || !FvdMovimientoTorneoHelper::tablaDisponible($pdo)) {
             return [];
         }
-        $sql = 'SELECT u.id AS user_id, u.cedula, u.nombre, u.numfvd, u.sexo, u.email, u.status AS usuario_status,
+        $clubRow = $clubRow ?? ['id' => $clubId, 'entidad' => $clubId];
+        [$matchSql, $matchParams] = ClubHelper::afiliadosMatchSqlAndParams($pdo, $clubRow, $clubId);
+        $clubCol = FvdMovimientoTorneoHelper::clubColumn($pdo);
+        if ($clubCol === null || $clubCol === '') {
+            return [];
+        }
+
+        $select = 'SELECT u.id AS user_id, u.cedula, u.nombre,
+            COALESCE(NULLIF(u.numfvd, 0), m.numfvd, 0) AS numfvd,
+            u.sexo, u.email, u.status AS usuario_status,
             m.id AS movimiento_id, m.afiliacion, m.anualidad, m.carnet, m.traspaso, m.inscripcion,
-            m.grupo_nombre, m.created_at AS movimiento_created_at, m.updated_at AS movimiento_updated_at
+            m.grupo_nombre, m.created_at AS movimiento_created_at, m.updated_at AS movimiento_updated_at,
+            m.' . $clubCol . ' AS movimiento_club_id';
+
+        // Afiliados de la entidad + movimiento del atleta en el torneo (único registro por usuario/torneo).
+        $sqlAfiliados = $select . '
             FROM usuarios u
             LEFT JOIN movimiento_torneo m ON m.id_usuario = u.id AND m.torneo_id = ?
-            WHERE u.club_id = ?
-            ORDER BY u.nombre ASC';
+            WHERE ' . $matchSql;
+
+        // Atletas con movimiento bajo esta asociación aunque su entidad difiera.
+        $sqlMovimientoClub = $select . '
+            FROM movimiento_torneo m
+            INNER JOIN usuarios u ON u.id = m.id_usuario
+            WHERE m.torneo_id = ? AND m.' . $clubCol . ' = ?
+              AND NOT (' . $matchSql . ')';
+
+        $sql = '(' . $sqlAfiliados . ') UNION (' . $sqlMovimientoClub . ') ORDER BY nombre ASC';
+        $params = array_merge(
+            [$torneoId],
+            $matchParams,
+            [$torneoId, $clubId],
+            $matchParams
+        );
         $st = $pdo->prepare($sql);
-        $st->execute([$torneoId, $clubId]);
+        $st->execute($params);
 
         return $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
@@ -38,22 +66,24 @@ final class FvdDelegadoReporteService
      *
      * @return list<array<string, mixed>>
      */
-    public static function reporteAfiliacionesDesdeMovimiento(PDO $pdo, int $clubId, int $torneoId): array
+    public static function reporteAfiliacionesDesdeMovimiento(PDO $pdo, int $clubId, int $torneoId, ?array $clubRow = null): array
     {
         if ($clubId < 1 || $torneoId < 1 || !FvdMovimientoTorneoHelper::tablaDisponible($pdo)) {
             return [];
         }
+        $clubRow = $clubRow ?? ['id' => $clubId, 'entidad' => $clubId];
+        [$matchSql, $matchParams] = ClubHelper::afiliadosMatchSqlAndParams($pdo, $clubRow, $clubId);
         $clubCol = FvdMovimientoTorneoHelper::clubColumn($pdo);
         $sql = "SELECT u.id AS user_id, u.cedula, u.nombre, u.numfvd, u.sexo, u.email, u.status AS usuario_status,
             m.id AS movimiento_id, m.afiliacion, m.anualidad, m.carnet, m.traspaso, m.inscripcion,
             m.grupo_nombre, m.created_at AS movimiento_created_at, m.updated_at AS movimiento_updated_at
             FROM movimiento_torneo m
             INNER JOIN usuarios u ON u.id = m.id_usuario
-            WHERE m.torneo_id = ? AND m.{$clubCol} = ? AND m.afiliacion = 1
+            WHERE m.torneo_id = ? AND m.{$clubCol} = ? AND m.afiliacion = 1 AND {$matchSql}
             ORDER BY (CASE WHEN COALESCE(u.numfvd, 0) < 1 AND COALESCE(m.numfvd, 0) < 1 THEN 0 ELSE 1 END) ASC,
                 m.updated_at DESC, u.nombre ASC";
         $st = $pdo->prepare($sql);
-        $st->execute([$torneoId, $clubId]);
+        $st->execute(array_merge([$torneoId, $clubId], $matchParams));
 
         return $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
@@ -110,6 +140,22 @@ final class FvdDelegadoReporteService
         }
 
         return (int) ($row['traspaso'] ?? 0) >= 1;
+    }
+
+    /**
+     * Determina si la fila va a la columna derecha (en movimiento).
+     */
+    public static function filaEnColumnaMovimiento(array $row, string $modo, int $clubId = 0): bool
+    {
+        unset($clubId);
+        if ($modo === 'traspaso') {
+            return (int) ($row['traspaso'] ?? 0) >= 1;
+        }
+        if ($modo === 'carnet') {
+            return self::filaCarnetSolicitud($row, 'solicitados');
+        }
+
+        return false;
     }
 
     public static function badgesMovimientoHtml(array $row): string

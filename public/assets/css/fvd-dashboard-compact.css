@@ -392,3 +392,57 @@ body.fvd-dashboard-compact.page-panel-control-torneos main.fvd-main-scroll {
   overflow: visible;
   min-height: auto;
 }
+
+/* Panel operativo asociación: marca en topbar */
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar .fvd-topbar-asoc-sep {
+  display: inline-block;
+  width: 1px;
+  height: 1.75rem;
+  margin-left: 0.35rem;
+  background: rgba(255, 255, 255, 0.35);
+  vertical-align: middle;
+}
+
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar .fvd-topbar-asoc-brand {
+  max-width: min(42vw, 22rem);
+}
+
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar .fvd-topbar-asoc-logo {
+  object-fit: contain;
+  width: auto;
+  max-height: 36px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.92);
+  padding: 2px;
+}
+
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar .fvd-topbar-asoc-logo--placeholder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--fvd-header-bg, #173b7e);
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 4px;
+}
+
+body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar .fvd-topbar-asoc-name {
+  font-size: 0.95rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 575.98px) {
+  body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar .fvd-topbar-fvd-name {
+    display: none !important;
+  }
+
+  body.fvd-dashboard-compact #page-content-wrapper > nav.navbar.fvd-app-topbar .fvd-topbar-asoc-brand {
+    max-width: 55vw;
+  }
+}

@@ -538,6 +538,16 @@ a.fvd-dash-btn:hover {
   color: #1e3a8a;
   text-decoration: none;
 }
+.admin-general-panel-operativo__link--disabled {
+  opacity: 0.45;
+  pointer-events: none;
+  cursor: not-allowed;
+}
+.admin-general-panel-operativo__link--disabled:hover {
+  border-color: #e2e8f0;
+  background: #fff;
+  color: #334155;
+}
 .admin-general-panel-operativo__link--highlight {
   border-color: #bfdbfe;
   background: #f8fafc;

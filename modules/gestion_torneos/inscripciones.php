@@ -25,17 +25,46 @@ $url_inscribir_nuevo = $tid_panel > 0
         : ('index.php?page=torneo_gestion&action=' . rawurlencode($accion_inscribir_nuevo) . '&torneo_id=' . $tid_panel))
     : '#';
 $label_inscribir_nuevo = $modalidad_inscripcion === 3 ? 'Inscribir equipo en sitio' : 'Inscribir jugador en sitio';
+$asoc_branding = (isset($asoc_branding) && is_array($asoc_branding)) ? $asoc_branding : null;
+$inscripcion_solo_asociacion = !empty($inscripcion_solo_asociacion);
+if ($inscripcion_solo_asociacion && class_exists('AppHelpers')) {
+    $url_panel = AppHelpers::dashboardAsociacionPanel(['torneo_id' => $tid_panel]);
+}
 ?>
 
 <!-- Vista compacta: sin KPIs, sin resumen clubes, sin estado/pago en tabla -->
 <!-- Breadcrumb -->
 <nav aria-label="breadcrumb" class="breadcrumb-modern mb-4">
     <ol class="breadcrumb">
+        <?php if ($inscripcion_solo_asociacion): ?>
+        <li class="breadcrumb-item"><a href="<?php echo htmlspecialchars($url_panel); ?>">Panel asociación</a></li>
+        <?php else: ?>
         <li class="breadcrumb-item"><a href="<?php echo $base_url; ?>">Gestión de Torneos</a></li>
+        <?php endif; ?>
         <li class="breadcrumb-item"><a href="<?php echo htmlspecialchars($url_panel); ?>"><?php echo htmlspecialchars($torneo['nombre'] ?? 'Torneo'); ?></a></li>
         <li class="breadcrumb-item active">Inscripciones</li>
     </ol>
 </nav>
+
+<?php if ($asoc_branding !== null): ?>
+<div class="fvd-insc-asoc-brand card-modern mb-4">
+    <div class="d-flex align-items-center gap-3 p-3">
+        <?php if (!empty($asoc_branding['logo_url'])): ?>
+            <img src="<?php echo htmlspecialchars((string) $asoc_branding['logo_url']); ?>"
+                 alt="<?php echo htmlspecialchars((string) ($asoc_branding['nombre'] ?? 'Asociación')); ?>"
+                 class="fvd-insc-asoc-brand__logo">
+        <?php else: ?>
+            <div class="fvd-insc-asoc-brand__logo fvd-insc-asoc-brand__logo--placeholder" aria-hidden="true">
+                <?php echo htmlspecialchars((string) ($asoc_branding['inicial'] ?? '?')); ?>
+            </div>
+        <?php endif; ?>
+        <div class="min-w-0">
+            <div class="text-muted small text-uppercase fw-semibold mb-1">Asociación activa</div>
+            <h2 class="h5 mb-0 fw-bold text-primary text-truncate"><?php echo htmlspecialchars((string) ($asoc_branding['nombre'] ?? '')); ?></h2>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
 
 <!-- Header del Torneo -->
 <div class="card-modern fvd-hero mb-4 fvd-gradient-header">
@@ -47,7 +76,10 @@ $label_inscribir_nuevo = $modalidad_inscripcion === 3 ? 'Inscribir equipo en sit
             </h2>
             <div class="d-flex gap-4 flex-wrap" style="opacity: 0.9; font-size: 0.9rem;">
                 <span><i class="fas fa-calendar-alt me-1"></i> <?php echo date('d/m/Y', strtotime($torneo['fechator'] ?? 'now')); ?></span>
+                <?php if (!$inscripcion_solo_asociacion): ?>
                 <span><i class="fas fa-building me-1"></i> <?php echo htmlspecialchars($torneo['club_nombre'] ?? 'N/A'); ?></span>
+                <?php endif; ?>
+                <span><i class="fas fa-user-check me-1"></i> <?php echo (int) $total_inscritos; ?> inscrito(s)<?php echo $inscripcion_solo_asociacion ? ' de su asociación' : ''; ?></span>
             </div>
         </div>
     </div>
@@ -111,7 +143,9 @@ $label_inscribir_nuevo = $modalidad_inscripcion === 3 ? 'Inscribir equipo en sit
                             <th style="border: none; padding: 8px; font-weight: 600;">#</th>
                             <th style="border: none; padding: 8px; font-weight: 600;">Jugador</th>
                             <th style="border: none; padding: 8px; font-weight: 600;">Username</th>
+                            <?php if (!$inscripcion_solo_asociacion): ?>
                             <th style="border: none; padding: 8px; font-weight: 600;">Club</th>
+                            <?php endif; ?>
                             <th style="border: none; padding: 8px; font-weight: 600; text-align: center;">Género</th>
                             <th style="border: none; padding: 8px; font-weight: 600; text-align: center;">Acciones</th>
                         </tr>
@@ -122,6 +156,7 @@ $label_inscribir_nuevo = $modalidad_inscripcion === 3 ? 'Inscribir equipo en sit
                         $club_actual = '';
                         $csrf = class_exists('CSRF') ? CSRF::token() : '';
                         foreach ($inscritos as $inscrito): 
+                            if (!$inscripcion_solo_asociacion):
                             $nuevo_club = $inscrito['nombre_club'] ?? 'Sin Club';
                             if ($club_actual !== $nuevo_club):
                                 $club_actual = $nuevo_club;
@@ -132,6 +167,7 @@ $label_inscribir_nuevo = $modalidad_inscripcion === 3 ? 'Inscribir equipo en sit
                             </td>
                         </tr>
                         <?php endif;
+                            endif;
                             $estatus = $inscrito['estatus'] ?? 0;
                             $estatus_num = is_numeric($estatus) ? (int)$estatus : (InscritosHelper::ESTATUS_REVERSE_MAP[$estatus] ?? 0);
                             $es_retirado = InscritosHelper::esRetirado($estatus);
@@ -146,9 +182,11 @@ $label_inscribir_nuevo = $modalidad_inscripcion === 3 ? 'Inscribir equipo en sit
                             <td style="border: none; padding: 8px;">
                                 <?php echo htmlspecialchars($inscrito['username'] ?? '-'); ?>
                             </td>
+                            <?php if (!$inscripcion_solo_asociacion): ?>
                             <td style="border: none; padding: 8px;">
                                 <?php echo htmlspecialchars($inscrito['nombre_club'] ?? 'Sin Club'); ?>
                             </td>
+                            <?php endif; ?>
                             <td style="border: none; padding: 8px; text-align: center;">
                                 <?php 
                                 $sexo = $inscrito['sexo'] ?? '';
@@ -244,6 +282,32 @@ $label_inscribir_nuevo = $modalidad_inscripcion === 3 ? 'Inscribir equipo en sit
 
 .breadcrumb-modern .breadcrumb-item a:hover {
     text-decoration: underline;
+}
+
+.fvd-insc-asoc-brand {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.fvd-insc-asoc-brand__logo {
+    width: 56px;
+    height: 56px;
+    object-fit: contain;
+    border-radius: 8px;
+    background: #f8fafc;
+    padding: 4px;
+    flex: 0 0 auto;
+}
+
+.fvd-insc-asoc-brand__logo--placeholder {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #173b7e;
 }
 </style>
 

@@ -9,7 +9,7 @@ $okGuardado = isset($_GET['ok']) && (int) $_GET['ok'] === 1;
 $cedulaDestacada = $okGuardado
     ? FvdMovimientoTorneoHelper::normalizarCedula((string) ($_GET['cedula'] ?? ''))
     : '';
-$rows = FvdDelegadoReporteService::reporteAfiliacionesDesdeMovimiento($pdo, $clubId, $torneoId);
+$rows = FvdDelegadoReporteService::reporteAfiliacionesDesdeMovimiento($pdo, $clubId, $torneoId, $club);
 $filtradas = array_values(array_filter($rows, static fn (array $r): bool => FvdDelegadoReporteService::filaPasaBusqueda($r, $q)));
 $pag = fvd_reporte_paginar($filtradas, $pagina, $porPagina);
 $urlAfiliar = fvd_reporte_url('asociacion/afiliar_atleta');
@@ -28,8 +28,6 @@ $urlAfiliar = fvd_reporte_url('asociacion/afiliar_atleta');
         <h1 class="afiliacion-title">Reporte de afiliaciones</h1>
         <p class="afiliacion-lead">
             Torneo <strong>#<?= (int) $torneoId ?></strong> — <?= htmlspecialchars((string) ($club['nombre'] ?? '')) ?>.
-            Listado desde <code>movimiento_torneo</code> con <strong>afiliación = 1</strong>:
-            <strong>Nº FVD 0</strong> = pendiente FVD; <strong>Nº FVD &gt; 0</strong> = aceptado.
         </p>
 
         <div class="ag-del-afiliaciones-toolbar mb-3">
@@ -59,14 +57,12 @@ $urlAfiliar = fvd_reporte_url('asociacion/afiliar_atleta');
                         <th>Cédula</th>
                         <th>Nombre</th>
                         <th>Sexo</th>
-                        <th>Estado alta</th>
-                        <th>Movimiento</th>
                         <th>Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php if ($pag['items'] === []): ?>
-                        <tr><td colspan="7" class="text-muted">Sin afiliaciones para este torneo. Use «Nuevo afiliado».</td></tr>
+                        <tr><td colspan="5" class="text-muted">Sin afiliaciones para este torneo. Use «Nuevo afiliado».</td></tr>
                     <?php else: ?>
                         <?php foreach ($pag['items'] as $a): ?>
                             <?php
@@ -83,8 +79,6 @@ $urlAfiliar = fvd_reporte_url('asociacion/afiliar_atleta');
                                 <td><?= htmlspecialchars((string) ($a['cedula'] ?? '')) ?></td>
                                 <td><?= htmlspecialchars((string) ($a['nombre'] ?? '')) ?></td>
                                 <td><?= htmlspecialchars(FvdDelegadoReporteService::sexoLabel($a['sexo'] ?? 0)) ?></td>
-                                <td><?= FvdDelegadoReporteService::badgeAltaFederacion($a) ?></td>
-                                <td><?= FvdDelegadoReporteService::badgesMovimientoHtml($a) ?></td>
                                 <td class="text-nowrap">
                                     <a class="btn btn-sm fvd-btn-secondary" href="<?= htmlspecialchars($ver) ?>">Ver</a>
                                     <a class="btn btn-sm fvd-btn-secondary" href="<?= htmlspecialchars($ed) ?>">Editar</a>
@@ -99,7 +93,6 @@ $urlAfiliar = fvd_reporte_url('asociacion/afiliar_atleta');
         <div class="mt-2"><?= fvd_reporte_pager_html($pageReporte, $pag['pagina'], $pag['paginas'], $q, $filtro) ?></div>
 
         <div class="afiliacion-actions mt-3">
-            <a href="<?= htmlspecialchars($urlPanel) ?>" class="btn fvd-btn-secondary btn-sm">Volver al panel</a>
             <button type="button" class="btn fvd-btn-secondary btn-sm" onclick="window.print()"><i class="fas fa-print me-1"></i>Imprimir</button>
         </div>
     </div>
@@ -114,7 +107,7 @@ document.addEventListener('DOMContentLoaded', function () {
         Swal.fire({
             icon: 'success',
             title: 'Afiliación registrada',
-            text: 'El atleta aparece en el listado del torneo. La FVD validará el Nº FVD si está pendiente.',
+            text: 'El atleta aparece en el listado del torneo.',
             confirmButtonColor: '#2e2e8e'
         });
         var row = document.querySelector('.fvd-row-nueva-afiliacion');

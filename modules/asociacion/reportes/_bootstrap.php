@@ -9,6 +9,8 @@ require_once __DIR__ . '/../../../config/auth.php';
 require_once __DIR__ . '/../../../config/db.php';
 require_once __DIR__ . '/../../../config/csrf.php';
 require_once __DIR__ . '/../../../lib/AsociacionAdminHelper.php';
+require_once __DIR__ . '/../../../lib/FvdAfiliacionAtletaService.php';
+require_once __DIR__ . '/../../../lib/EntidadFvdCatalogo.php';
 require_once __DIR__ . '/../../../lib/FvdDelegadoReporteService.php';
 require_once __DIR__ . '/../../../lib/FvdMovimientoTorneoHelper.php';
 require_once __DIR__ . '/../../../lib/app_helpers.php';
@@ -26,11 +28,23 @@ if (!AsociacionAdminHelper::usuarioTieneAccesoModulosAsociacion()) {
 }
 
 $pdo = DB::pdo();
-$club = Auth::clubOperativoAsociacion();
+$club = AsociacionAdminHelper::clubReporteAsociacion($pdo);
 if ($club === null) {
+    if (class_exists('Auth', false) && Auth::isOperativoSoloAsociacion()) {
+        echo '<div class="alert alert-warning m-4">No se encontró la asociación activa de su usuario. Contacte al administrador FVD.</div>';
+        exit;
+    }
     echo '<div class="alert alert-warning m-4">Seleccione una asociación desde el <a href="'
         . htmlspecialchars(AppHelpers::dashboard('clubs')) . '">listado de asociaciones</a>.</div>';
     exit;
+}
+if (class_exists('Auth', false) && Auth::isOperativoSoloAsociacion()) {
+    $clubIdGet = (int) ($_GET['club_id'] ?? 0);
+    if ($clubIdGet > 0 && $clubIdGet !== (int) ($club['id'] ?? 0)) {
+        http_response_code(403);
+        echo '<div class="alert alert-danger m-4">Acceso restringido a su asociación activa.</div>';
+        exit;
+    }
 }
 
 $torneoId = (int) ($_GET['torneo_id'] ?? 0);
@@ -38,12 +52,28 @@ if ($torneoId < 1) {
     $torneoId = (int) (FvdMovimientoTorneoHelper::torneoActivoId($pdo) ?? 0);
 }
 $clubId = (int) ($club['id'] ?? 0);
+if (class_exists('Auth', false) && Auth::isAdminGeneral() && $clubId > 0) {
+    AsociacionAdminHelper::syncAdminAsocClubContext($pdo);
+}
+$esAdmin = class_exists('Auth', false) && Auth::isAdminGeneral();
+$clubContextId = (int) ($_GET['club_context_id'] ?? $_GET['club_id'] ?? 0);
+if ($clubContextId < 1) {
+    $clubContextId = $clubId;
+}
+$clubAcceso = FvdAfiliacionAtletaService::resolverClubContexto($pdo, $club, $clubContextId);
+if ($clubAcceso !== null && $clubContextId < 1) {
+    $clubContextId = (int) ($clubAcceso['id'] ?? 0);
+}
+$clubesOrganizacion = [];
+if ($esAdmin) {
+    $clubesOrganizacion = AsociacionAdminHelper::listarClubesActivosPorOrganizacion($pdo);
+}
 $q = trim((string) ($_GET['q'] ?? ''));
 $filtro = trim((string) ($_GET['filtro'] ?? 'todos'));
 $pagina = max(1, (int) ($_GET['p'] ?? 1));
 $porPagina = 10;
 
-$urlPanel = AppHelpers::dashboard('asociacion_panel', array_filter(['torneo_id' => $torneoId ?: null]));
+$urlPanel = AsociacionAdminHelper::urlPanelAsociacion(array_filter(['torneo_id' => $torneoId ?: null]));
 $cssFvd = AppHelpers::assetVersion('assets/css/fvd-afiliacion-forms.css');
 $csrf = CSRF::token();
 
@@ -74,7 +104,19 @@ function fvd_reporte_url(string $page, array $extra = []): string
         $q['torneo_id'] = $torneoId;
     }
 
-    return AppHelpers::dashboard($page, $q);
+    return AppHelpers::dashboard($page, AsociacionAdminHelper::paramsAdminAsoc($q));
+}
+
+/** Campos ocultos GET para conservar torneo y club (admin asoc). */
+function fvd_reporte_hidden_contexto(): void
+{
+    global $torneoId, $clubId;
+    if ($torneoId > 0) {
+        echo '<input type="hidden" name="torneo_id" value="' . (int) $torneoId . '">';
+    }
+    if ($clubId > 0 && class_exists('Auth', false) && Auth::isAdminGeneral()) {
+        echo '<input type="hidden" name="club_id" value="' . (int) $clubId . '">';
+    }
 }
 
 function fvd_reporte_pager_html(string $page, int $pagina, int $paginas, string $q, string $filtro): string
@@ -98,4 +140,26 @@ function fvd_reporte_pager_html(string $page, int $pagina, int $paginas, string 
     $html .= '</ul></nav>';
 
     return $html;
+}
+
+/**
+ * Separa filas entre disponibles (izquierda) y en movimiento (derecha).
+ *
+ * @param list<array<string, mixed>> $filas
+ * @return array{disponibles: list<array<string, mixed>>, movimiento: list<array<string, mixed>>}
+ */
+function fvd_reporte_partir_filas_movimiento(array $filas, string $modo, int $clubId = 0): array
+{
+    $disp = [];
+    $mov = [];
+    foreach ($filas as $r) {
+        $enMov = FvdDelegadoReporteService::filaEnColumnaMovimiento($r, $modo, $clubId);
+        if ($enMov) {
+            $mov[] = $r;
+        } else {
+            $disp[] = $r;
+        }
+    }
+
+    return ['disponibles' => $disp, 'movimiento' => $mov];
 }

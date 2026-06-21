@@ -1,0 +1,130 @@
+/* Estado de cuenta asociación — estilo admin_fvd InformeFvd */
+.fvd-ec-asoc {
+    --fvd-ec-border: #6f42c1;
+    --fvd-ec-head: #1e3a5f;
+    --fvd-ec-row-a: #d9edf7;
+    --fvd-ec-row-b: #dff0d8;
+    font-size: 0.875rem;
+}
+
+.fvd-ec-asoc__title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--fvd-ec-head);
+    margin-bottom: 0.75rem;
+}
+
+.fvd-ec-asoc__resumen {
+    border: 2px solid var(--fvd-ec-border);
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    background: #fff;
+}
+
+.fvd-ec-asoc__resumen dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: 0.35rem 1rem;
+    margin: 0;
+}
+
+.fvd-ec-asoc__resumen dt {
+    font-weight: 600;
+    margin: 0;
+}
+
+.fvd-ec-asoc__resumen dd {
+    margin: 0;
+    font-family: ui-monospace, monospace;
+}
+
+.fvd-ec-asoc__tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-bottom: 0.75rem;
+}
+
+.fvd-ec-asoc__tabs .btn {
+    border-radius: 999px;
+    font-size: 0.8rem;
+}
+
+.fvd-ec-asoc__torneo-head {
+    background: var(--fvd-ec-head);
+    color: #fff;
+    padding: 0.45rem 0.75rem;
+    border-radius: 0.35rem 0.35rem 0 0;
+    font-weight: 600;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.fvd-ec-asoc__table-wrap {
+    border: 1px solid #dee2e6;
+    border-radius: 0 0 0.35rem 0.35rem;
+    overflow: hidden;
+    margin-bottom: 1.25rem;
+}
+
+.fvd-ec-asoc__table {
+    margin-bottom: 0;
+}
+
+.fvd-ec-asoc__table thead th {
+    background: var(--fvd-ec-head);
+    color: #fff;
+    font-weight: 600;
+    border: none;
+    padding: 0.45rem 0.65rem;
+}
+
+.fvd-ec-asoc__table tbody tr:nth-child(odd) {
+    background: var(--fvd-ec-row-a);
+}
+
+.fvd-ec-asoc__table tbody tr:nth-child(even) {
+    background: var(--fvd-ec-row-b);
+}
+
+.fvd-ec-asoc__table td {
+    vertical-align: middle;
+    padding: 0.4rem 0.65rem;
+}
+
+.fvd-ec-asoc__table .col-monto,
+.fvd-ec-asoc__table .col-cant {
+    text-align: right;
+    font-family: ui-monospace, monospace;
+}
+
+.fvd-ec-asoc__btn-det {
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.35rem;
+}
+
+.fvd-ec-asoc__pagos-title {
+    font-weight: 700;
+    color: var(--fvd-ec-head);
+    margin: 0.5rem 0;
+}
+
+.fvd-ec-asoc__hint {
+    font-size: 0.78rem;
+    color: #6c757d;
+    margin-bottom: 0.5rem;
+}
+
+.fvd-ec-asoc__pager {
+    font-size: 0.75rem;
+    color: #6c757d;
+}

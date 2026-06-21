@@ -13,6 +13,7 @@
 !/public/upload/.gitkeep
 /storage/cache/*
 !/storage/cache/.gitkeep
+/storage/cache_*.json
 /logs/*
 !/logs/.gitkeep
 

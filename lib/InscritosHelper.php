@@ -117,6 +117,105 @@ class InscritosHelper {
     }
 
     /**
+     * Condición SQL: inscrito con estadísticas de participación en el torneo.
+     * Participante verificado = ganados, perdidos, efectividad y puntos con valores
+     * computados tras jugar (suma de los cuatro campos > 0).
+     */
+    public static function sqlWhereInscritoConEstadisticasParticipacion(string $alias = 'i'): string
+    {
+        $e = $alias !== '' ? $alias . '.' : '';
+        $g = self::sqlExprColumnaNumerica($e . 'ganados');
+        $pe = self::sqlExprColumnaNumerica($e . 'perdidos');
+        $ef = self::sqlExprColumnaNumerica($e . 'efectividad');
+        $pt = self::sqlExprColumnaNumerica($e . 'puntos');
+
+        return '((' . $g . ') + (' . $pe . ') + ABS(' . $ef . ') + ABS(' . $pt . ')) > 0';
+    }
+
+    /**
+     * Condición SQL: inscrito asignado a una ronda en partiresul (participó o fue emparejado).
+     */
+    public static function sqlWhereInscritoEnPartiresulRonda(string $alias, int $ronda): string
+    {
+        $e = $alias !== '' ? $alias . '.' : '';
+        $ronda = max(1, $ronda);
+
+        return 'EXISTS (
+            SELECT 1 FROM partiresul pr_r
+            WHERE pr_r.id_torneo = ' . $e . 'torneo_id
+              AND pr_r.id_usuario = ' . $e . 'id_usuario
+              AND CAST(pr_r.partida AS UNSIGNED) = ' . $ronda . '
+        )';
+    }
+
+    /**
+     * Marca como verificados (confirmados) a quienes tienen estadísticas de participación.
+     * Incluye retirados que jugaron (p. ej. Copa Intercontinental: 224 en ronda 1).
+     *
+     * @return int Filas actualizadas
+     */
+    public static function marcarVerificadosParticipantesPorEstadisticas(PDO $pdo, int $torneoId): int
+    {
+        if ($torneoId <= 0) {
+            return 0;
+        }
+
+        $estatusConfirmado = self::valorEstatusParaColumna($pdo, self::ESTATUS_CONFIRMADO_NUM);
+        $whereStats = self::sqlWhereInscritoConEstadisticasParticipacion('i');
+
+        $stmt = $pdo->prepare(
+            'UPDATE inscritos i
+             SET i.estatus = ?
+             WHERE i.torneo_id = ?
+               AND ' . $whereStats
+        );
+        $stmt->execute([$estatusConfirmado, $torneoId]);
+
+        return (int) $stmt->rowCount();
+    }
+
+    /**
+     * Marca como verificados a quienes fueron asignados en partiresul a la ronda indicada.
+     * Se ejecuta tras generar la ronda 1: define los participantes oficiales del evento.
+     *
+     * @return int Filas actualizadas
+     */
+    public static function marcarVerificadosParticipantesEnRonda(PDO $pdo, int $torneoId, int $ronda = 1): int
+    {
+        if ($torneoId <= 0) {
+            return 0;
+        }
+
+        $estatusConfirmado = self::valorEstatusParaColumna($pdo, self::ESTATUS_CONFIRMADO_NUM);
+        $whereRonda = self::sqlWhereInscritoEnPartiresulRonda('i', $ronda);
+
+        $stmt = $pdo->prepare(
+            'UPDATE inscritos i
+             SET i.estatus = ?
+             WHERE i.torneo_id = ?
+               AND ' . $whereRonda
+        );
+        $stmt->execute([$estatusConfirmado, $torneoId]);
+
+        return (int) $stmt->rowCount();
+    }
+
+    /**
+     * Cuenta participantes verificados (con estadísticas de juego, incluye retirados que jugaron).
+     */
+    public static function contarParticipantesVerificadosPorEstadisticas(PDO $pdo, int $torneoId): int
+    {
+        if ($torneoId <= 0) {
+            return 0;
+        }
+        $whereStats = self::sqlWhereInscritoConEstadisticasParticipacion('i');
+        $st = $pdo->prepare('SELECT COUNT(*) FROM inscritos i WHERE i.torneo_id = ? AND ' . $whereStats);
+        $st->execute([$torneoId]);
+
+        return (int) $st->fetchColumn();
+    }
+
+    /**
      * Condición SQL: inscrito confirmado (cuenta para rondas: pago verificado o inscripción en sitio).
      */
     const SQL_WHERE_CONFIRMADO = "estatus = 'confirmado'";

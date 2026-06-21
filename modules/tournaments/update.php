@@ -337,14 +337,14 @@ try {
     }
     
     // Redirigir con éxito
-    $redirect_url = class_exists('AppHelpers') ? AppHelpers::dashboard('tournaments', ['success' => 'Torneo actualizado exitosamente']) : 'index.php?page=tournaments&success=' . urlencode('Torneo actualizado exitosamente');
+    $redirect_url = class_exists('AppHelpers') ? AppHelpers::tournamentsAdminPage(['success' => 'Torneo actualizado exitosamente']) : 'index.php?page=tournaments&success=' . urlencode('Torneo actualizado exitosamente');
     if (ob_get_level()) ob_end_clean();
     header('Location: ' . $redirect_url, true, 302);
     exit;
 
 } catch (Exception $e) {
     $id = isset($id) ? $id : ($_POST['id'] ?? 0);
-    $redirect_url = class_exists('AppHelpers') ? AppHelpers::dashboard('tournaments', ['action' => 'edit', 'id' => (int)$id, 'error' => $e->getMessage()]) : 'index.php?page=tournaments&action=edit&id=' . (int)$id . '&error=' . urlencode($e->getMessage());
+    $redirect_url = class_exists('AppHelpers') ? AppHelpers::tournamentsAdminPage(['action' => 'edit', 'id' => (int)$id, 'error' => $e->getMessage()]) : 'index.php?page=tournaments&action=edit&id=' . (int)$id . '&error=' . urlencode($e->getMessage());
     if (ob_get_level()) ob_end_clean();
     header('Location: ' . $redirect_url, true, 302);
     exit;

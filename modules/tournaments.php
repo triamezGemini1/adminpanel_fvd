@@ -4,6 +4,7 @@ require_once __DIR__ . '/../config/auth.php';
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../config/csrf.php';
 require_once __DIR__ . '/../lib/Pagination.php';
+require_once __DIR__ . '/../lib/app_helpers.php';
 
 if (!class_exists('FvdInstitutionalScope', false)) {
     require_once __DIR__ . '/../lib/FvdInstitutionalScope.php';
@@ -34,10 +35,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST' && in_array($action_get, ['
     $script = isset($_SERVER['SCRIPT_NAME']) ? $_SERVER['SCRIPT_NAME'] : 'index.php';
     $prefix = (strpos($script, '/') !== false) ? dirname($script) . '/' : '';
     if ($action_get === 'save') {
-        header('Location: ' . $prefix . 'index.php?page=tournaments&action=new');
+        header('Location: ' . AppHelpers::tournamentsAdminPage(['action' => 'new']));
     } else {
         $id = !empty($_GET['id']) ? (int)$_GET['id'] : 0;
-        header('Location: ' . $prefix . 'index.php?page=tournaments&action=' . ($id > 0 ? 'edit&id=' . $id : 'list'));
+        header('Location: ' . AppHelpers::tournamentsAdminPage($id > 0 ? ['action' => 'edit', 'id' => $id] : []));
     }
     exit;
 }
@@ -115,12 +116,12 @@ if ($action === 'delete' && $id) {
         $result = $stmt->execute([$tournament_id]);
         
         if ($result && $stmt->rowCount() > 0) {
-            header('Location: ' . AppHelpers::dashboard('tournaments', ['success' => 'Torneo "' . $tournament_to_delete['nombre'] . '" eliminado exitosamente']));
+            header('Location: ' . AppHelpers::tournamentsAdminPage(['success' => 'Torneo "' . $tournament_to_delete['nombre'] . '" eliminado exitosamente']));
         } else {
             throw new Exception('No se pudo eliminar el torneo');
         }
     } catch (Exception $e) {
-        header('Location: ' . AppHelpers::dashboard('tournaments', ['error' => 'Error al eliminar: ' . $e->getMessage()]));
+        header('Location: ' . AppHelpers::tournamentsAdminPage(['error' => 'Error al eliminar: ' . $e->getMessage()]));
     }
     exit;
 }
@@ -377,8 +378,15 @@ function getModalidadLabel($modalidad) {
     ];
     return $labels[$modalidad_int] ?? '<span class="badge bg-secondary">No definido</span>';
 }
+
+$campeonatosEmbeddedList = defined('FVD_CAMPEONATOS_HUB') && FVD_CAMPEONATOS_HUB && $action === 'list';
+$institutionalCampeonatos = FvdInstitutionalScope::isEnabled() && $is_admin_general;
+$tAdminUrl = static function (array $params = []) use ($institutionalCampeonatos): string {
+    return AppHelpers::tournamentsAdminPage($params);
+};
 ?>
 
+<?php if (!$campeonatosEmbeddedList): ?>
 <div class="container-fluid">
     <div class="row">
         <div class="col-12">
@@ -387,17 +395,17 @@ function getModalidadLabel($modalidad) {
                     <?php if ($action === 'list' && $organizacion_nombre_titulo): ?>
                         <h1 class="h3 mb-0">Torneos de <?= htmlspecialchars($organizacion_nombre_titulo) ?></h1>
                         <p class="text-muted mb-0">
-                            <a href="index.php?page=tournaments">Torneos</a>
+                            <a href="<?= htmlspecialchars($tAdminUrl()) ?>">Torneos</a>
                             <?php if ($estado_param): ?>
-                                &nbsp;/&nbsp;<a href="index.php?page=tournaments&organizacion_id=<?= (int)$organizacion_id_param ?>"><?= htmlspecialchars($organizacion_nombre_titulo) ?></a>
+                                &nbsp;/&nbsp;<a href="<?= htmlspecialchars($tAdminUrl(['organizacion_id' => (int)$organizacion_id_param])) ?>"><?= htmlspecialchars($organizacion_nombre_titulo) ?></a>
                                 &nbsp;/&nbsp;<?= $estado_param === 'realizados' ? 'Realizados' : ($estado_param === 'en_proceso' ? 'En proceso' : 'Por realizar') ?>
                             <?php else: ?>
                                 &nbsp;/&nbsp;<?= htmlspecialchars($organizacion_nombre_titulo) ?>
                             <?php endif; ?>
                         </p>
                     <?php else: ?>
-                        <h1 class="h3 mb-0">Torneos</h1>
-                        <p class="text-muted mb-0">Administra los torneos del sistema</p>
+                        <h1 class="h3 mb-0"><?= $institutionalCampeonatos ? 'Campeonato' : 'Torneos' ?></h1>
+                        <p class="text-muted mb-0"><?= $institutionalCampeonatos ? 'Crear o editar metadatos del evento' : 'Administra los torneos del sistema' ?></p>
                     <?php endif; ?>
                 </div>
                 <div>
@@ -405,8 +413,8 @@ function getModalidadLabel($modalidad) {
                         <a href="../report_tournaments.php" class="btn btn-success me-2">
                             <i class="fas fa-file-pdf me-2"></i>Descargar PDF
                         </a>
-                        <a href="index.php?page=tournaments&action=new" class="btn btn-primary">
-                            <i class="fas fa-plus me-2"></i>Nuevo Torneo
+                        <a href="<?= htmlspecialchars($tAdminUrl(['action' => 'new'])) ?>" class="btn btn-primary">
+                            <i class="fas fa-plus me-2"></i><?= $institutionalCampeonatos ? 'Nuevo campeonato' : 'Nuevo Torneo' ?>
                         </a>
                     <?php endif; ?>
                 </div>
@@ -426,7 +434,19 @@ function getModalidadLabel($modalidad) {
                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
             <?php endif; ?>
-            
+<?php else: ?>
+<div class="fvd-campeonatos-catalogo">
+    <header class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h2 class="h4 mb-1"><i class="fas fa-list me-2"></i>Catálogo de campeonatos</h2>
+            <p class="text-muted small mb-0">Todos los eventos registrados — editar, ver o eliminar.</p>
+        </div>
+        <a href="<?= htmlspecialchars($tAdminUrl(['action' => 'new'])) ?>" class="btn btn-primary btn-sm">
+            <i class="fas fa-plus me-1"></i>Crear campeonato
+        </a>
+    </header>
+<?php endif; ?>
+
             <!-- Información de permisos para admin_torneo -->
             <?php if (!$is_admin_general && $action === 'list'): ?>
                 <div class="alert alert-info alert-dismissible fade show" role="alert">
@@ -446,9 +466,13 @@ function getModalidadLabel($modalidad) {
                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
             <?php endif; ?>
+<?php if (!$campeonatosEmbeddedList): ?>
         </div>
     </div>
 </div>
+<?php else: ?>
+</div>
+<?php endif; ?>
 
 <?php if ($action === 'list'): ?>
     <?php
@@ -1218,7 +1242,8 @@ function getModalidadLabel($modalidad) {
             </div>
             <div class="card-body">
             <?php
-            $form_params = ['page' => 'tournaments', 'action' => $action === 'edit' ? 'update' : 'save'];
+            $form_page = ($institutionalCampeonatos ?? false) ? 'campeonatos' : 'tournaments';
+            $form_params = ['page' => $form_page, 'action' => $action === 'edit' ? 'update' : 'save'];
             if ($action === 'edit') {
                 $form_params['id'] = (int)$tournament['id'];
             }
@@ -1345,7 +1370,12 @@ function getModalidadLabel($modalidad) {
                             <label for="clase" class="form-label">Clase *</label>
                             <select class="form-select" id="clase" name="clase" required>
                                 <option value="">Seleccionar...</option>
-                                <?php $clase_actual = ($action === 'edit' && isset($tournament['clase'])) ? getClaseNumero($tournament['clase']) : 0; ?>
+                                <?php
+                                $clase_nueva = ($action === 'new' && isset($_GET['clase'])) ? getClaseNumero($_GET['clase']) : 0;
+                                $clase_actual = ($action === 'edit' && isset($tournament['clase']))
+                                    ? getClaseNumero($tournament['clase'])
+                                    : $clase_nueva;
+                                ?>
                                 <option value="1"<?= $clase_actual === 1 ? ' selected' : '' ?>>Torneo</option>
                                 <option value="2"<?= $clase_actual === 2 ? ' selected' : '' ?>>Campeonato</option>
                             </select>

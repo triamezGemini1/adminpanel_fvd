@@ -296,11 +296,13 @@ $logo_url_actual = !empty($organizacion['logo'])
 
                                 <div id="organizacion-logo-preview" class="w-100"></div>
 
+                                <?php if (empty($is_admin_general)): ?>
                                 <a href="<?= htmlspecialchars($urlRetorno) ?>" class="btn btn-light mt-2">
 
                                     <i class="fas fa-arrow-left me-1"></i>Volver
 
                                 </a>
+                                <?php endif; ?>
 
                             </div>
 

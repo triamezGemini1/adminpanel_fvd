@@ -36,7 +36,18 @@ if ($tablaOk && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     $accion = trim((string) ($_POST['accion'] ?? ''));
     $id = (int) ($_POST['id'] ?? 0);
     $adminId = (int) (Auth::id() ?? 0);
-    if ($id > 0 && $adminId > 0) {
+    if ($accion === 'aprobar_todas' && $adminId > 0) {
+        $tipoPost = trim((string) ($_POST['tipo'] ?? $tipo));
+        if (!in_array($tipoPost, SolicitudesAsociacionService::TIPOS_FILTRO, true)) {
+            $tipoPost = 'todas';
+        }
+        $res = SolicitudesAsociacionService::aprobarTodasPendientes($pdo, $tipoPost, $adminId);
+        if ($res['ok']) {
+            $mensaje = $res['message'] . ' Se notificó a asociaciones y afiliados.';
+        } else {
+            $error = $res['message'];
+        }
+    } elseif ($id > 0 && $adminId > 0) {
         if ($accion === 'aprobar') {
             if (SolicitudesAsociacionService::aprobar($pdo, $id, $adminId)) {
                 $mensaje = 'Solicitud #' . $id . ' aprobada. Se notificó a la asociación y al afiliado.';
@@ -58,6 +69,14 @@ $contadores = SolicitudesAsociacionService::contadores($pdo);
 $solicitudes = $tablaOk
     ? SolicitudesAsociacionService::listar($pdo, $tipo, $estatusFiltro)
     : [];
+
+$totalUnidadesListado = 0;
+foreach ($solicitudes as $solSum) {
+    $totalUnidadesListado += max(1, (int) ($solSum['cantidad_tipo'] ?? 1));
+}
+$pendientesReporte = $tipo === 'todas'
+    ? (int) ($contadores['pendiente'] ?? 0)
+    : (int) ($contadores[$tipo] ?? 0);
 
 $u = static function (string $page, array $q = []): string {
     return htmlspecialchars(AppHelpers::dashboard($page, $q));
@@ -82,7 +101,7 @@ $badge = static function (int $n): string {
 
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
         <div>
-            <h1 class="h3 mb-1"><i class="fas fa-eye me-2 text-primary"></i>Supervisión de solicitudes</h1>
+            <h1 class="h3 mb-1"><i class="fas fa-eye me-2 text-primary"></i>Supervisión de solicitudes de asociaciones</h1>
             <p class="text-muted mb-0 small">
                 Trámites enviados por administradores de asociación desde su panel: <strong>afiliaciones nuevas</strong>,
                 <strong>traspasos</strong> y <strong>carnets</strong>. La FVD aprueba o rechaza; el delegado y el afiliado reciben aviso web y Telegram.
@@ -112,7 +131,7 @@ $badge = static function (int $n): string {
             <div class="btn-group flex-wrap w-100" role="group" aria-label="Filtrar por tipo">
                 <a href="<?= $u('solicitudes_asociacion', ['tipo' => 'todas', 'estatus' => $estatusGet]) ?>"
                    class="btn btn-sm <?= $tipo === 'todas' ? 'btn-primary' : 'btn-outline-primary' ?>">
-                    Todas las solicitudes<?= $badge((int) $contadores['pendiente']) ?>
+                    Todas<?= $badge((int) $contadores['pendiente']) ?>
                 </a>
                 <a href="<?= $u('solicitudes_asociacion', ['tipo' => 'afiliacion', 'estatus' => $estatusGet]) ?>"
                    class="btn btn-sm <?= $tipo === 'afiliacion' ? 'btn-primary' : 'btn-outline-primary' ?>">
@@ -141,8 +160,23 @@ $badge = static function (int $n): string {
     </div>
 
     <div class="card shadow-sm border-0">
-        <div class="card-header bg-light">
-            <strong><?= count($solicitudes) ?></strong> registro(s)
+        <div class="card-header bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <strong><?= count($solicitudes) ?></strong> registro(s)
+                <?php if ($estatusGet === 'pendiente' && $totalUnidadesListado > 0): ?>
+                    · <span class="text-muted small"><?= number_format($totalUnidadesListado) ?> solicitud(es) en este reporte</span>
+                <?php endif; ?>
+            </div>
+            <?php if ($estatusGet === 'pendiente' && $pendientesReporte > 0): ?>
+            <form method="post" class="mb-0" onsubmit="return confirm('¿Aprobar todas las solicitudes pendientes de este reporte?');">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>">
+                <input type="hidden" name="accion" value="aprobar_todas">
+                <input type="hidden" name="tipo" value="<?= htmlspecialchars($tipo) ?>">
+                <button type="submit" class="btn btn-sm btn-success">
+                    <i class="fas fa-check-double me-1"></i>Aprobar todas (<?= number_format($pendientesReporte) ?>)
+                </button>
+            </form>
+            <?php endif; ?>
         </div>
         <div class="card-body p-0">
             <?php if ($solicitudes === []): ?>
@@ -167,6 +201,7 @@ $badge = static function (int $n): string {
                                 <?php
                                 $sid = (int) ($sol['id'] ?? 0);
                                 $est = (int) ($sol['estatus'] ?? 0);
+                                $cantSol = max(1, (int) ($sol['cantidad_tipo'] ?? 1));
                                 $atleta = trim((string) ($sol['usuario_nombre'] ?? ''));
                                 if ($atleta === '') {
                                     $atleta = 'Cédula ' . htmlspecialchars((string) ($sol['cedula'] ?? '—'));
@@ -177,7 +212,7 @@ $badge = static function (int $n): string {
                                 <tr>
                                     <td><code><?= $sid ?></code></td>
                                     <td class="small text-nowrap"><?= htmlspecialchars((string) ($sol['created_at'] ?? '')) ?></td>
-                                    <td><span class="badge bg-info"><?= htmlspecialchars((string) ($sol['tipo_label'] ?? '')) ?></span></td>
+                                    <td><span class="badge bg-info"><?= htmlspecialchars((string) ($sol['tipo_label'] ?? '')) ?><?php if ($cantSol > 1): ?> <span class="opacity-75">×<?= $cantSol ?></span><?php endif; ?></span></td>
                                     <td><?= htmlspecialchars((string) ($sol['club_nombre'] ?? '—')) ?></td>
                                     <td><?= $atleta ?></td>
                                     <td class="small"><?php
@@ -201,11 +236,13 @@ $badge = static function (int $n): string {
                                     </td>
                                     <td class="text-end text-nowrap">
                                         <?php if ($est === SolicitudesAsociacionService::ESTATUS_PENDIENTE): ?>
-                                            <form method="post" class="d-inline" onsubmit="return confirm('¿Aprobar solicitud #<?= $sid ?>?');">
+                                            <form method="post" class="d-inline" onsubmit="return confirm('¿Aprobar <?= $cantSol > 1 ? 'las ' . $cantSol . ' solicitudes' : 'la solicitud' ?> del registro #<?= $sid ?>?');">
                                                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>">
                                                 <input type="hidden" name="id" value="<?= $sid ?>">
                                                 <input type="hidden" name="accion" value="aprobar">
-                                                <button type="submit" class="btn btn-sm btn-success" title="Aprobar"><i class="fas fa-check"></i></button>
+                                                <button type="submit" class="btn btn-sm btn-success" title="Aprobar">
+                                                    <i class="fas fa-check me-1"></i><?= $cantSol > 1 ? 'Aprobar todas' : 'Aprobar' ?>
+                                                </button>
                                             </form>
                                             <button type="button" class="btn btn-sm btn-outline-danger" title="Rechazar"
                                                     data-bs-toggle="modal" data-bs-target="#modalRechazar<?= $sid ?>">
@@ -249,7 +286,7 @@ $badge = static function (int $n): string {
 
     <p class="small text-muted mt-3 mb-0">
         <i class="fas fa-info-circle me-1"></i>
-        Las asociaciones registran trámites en <strong>Panel de asociación → Solicitudes</strong> (Afiliación, Traspaso, Carnets).
+        Las asociaciones registran trámites en <strong>Panel de asociación → Solicitudes de asociaciones</strong> (Afiliación, Traspaso, Carnets).
     </p>
     <?php endif; ?>
 </div>

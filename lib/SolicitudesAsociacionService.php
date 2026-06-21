@@ -30,17 +30,95 @@ final class SolicitudesAsociacionService
 
     public static function resolverTipoFila(array $row): string
     {
+        if ((int) ($row['afiliacion'] ?? 0) > 0) {
+            return 'afiliacion';
+        }
         if ((int) ($row['traspaso'] ?? 0) > 0) {
             return 'traspaso';
         }
         if ((int) ($row['carnet'] ?? 0) > 0) {
             return 'carnet';
         }
-        if ((int) ($row['afiliacion'] ?? 0) > 0) {
-            return 'afiliacion';
-        }
 
         return 'otro';
+    }
+
+    /**
+     * Cantidad de solicitudes de la fila según tipo (columna numérica del movimiento).
+     */
+    public static function cantidadSolicitudesTipo(array $row, string $tipo): int
+    {
+        switch ($tipo) {
+            case 'afiliacion':
+                return max(0, (int) ($row['afiliacion'] ?? 0));
+            case 'traspaso':
+                return max(0, (int) ($row['traspaso'] ?? 0));
+            case 'carnet':
+                return max(0, (int) ($row['carnet'] ?? 0));
+            default:
+                return 0;
+        }
+    }
+
+    /**
+     * SQL: filas cuyo tipo efectivo (prioridad afiliación > traspaso > carnet) coincide.
+     */
+    public static function sqlWhereTipoConPrioridad(string $alias, string $tipo): string
+    {
+        if ($tipo === 'afiliacion') {
+            return '(' . $alias . '.afiliacion > 0)';
+        }
+        if ($tipo === 'traspaso') {
+            return '(' . $alias . '.traspaso > 0 AND COALESCE(' . $alias . '.afiliacion, 0) <= 0)';
+        }
+        if ($tipo === 'carnet') {
+            return '(' . $alias . '.carnet > 0 AND COALESCE(' . $alias . '.afiliacion, 0) <= 0 AND COALESCE(' . $alias . '.traspaso, 0) <= 0)';
+        }
+
+        return self::sqlBaseSolicitudes($alias);
+    }
+
+    /**
+     * Suma de unidades pendientes por tipo (sin duplicar filas entre categorías).
+     *
+     * @return array{total:int,pendiente:int,afiliacion:int,traspaso:int,carnet:int}
+     */
+    public static function contadores(PDO $pdo, ?int $soloEstatus = null): array
+    {
+        $out = [
+            'total' => 0,
+            'pendiente' => 0,
+            'afiliacion' => 0,
+            'traspaso' => 0,
+            'carnet' => 0,
+        ];
+        if (!self::tablaDisponible($pdo)) {
+            return $out;
+        }
+        $base = self::sqlBaseSolicitudes('m');
+        $estatusSql = $soloEstatus !== null ? ' AND m.estatus = ' . (int) $soloEstatus : '';
+        try {
+            $out['total'] = (int) $pdo->query("SELECT COUNT(*) FROM movimiento_torneo m WHERE {$base}{$estatusSql}")->fetchColumn();
+            $out['pendiente'] = (int) $pdo->query(
+                'SELECT COUNT(*) FROM movimiento_torneo m WHERE ' . $base . ' AND m.estatus = ' . self::ESTATUS_PENDIENTE
+            )->fetchColumn();
+            $out['afiliacion'] = (int) $pdo->query(
+                'SELECT COALESCE(SUM(m.afiliacion), 0) FROM movimiento_torneo m WHERE ' . $base
+                . ' AND m.estatus = ' . self::ESTATUS_PENDIENTE . ' AND ' . self::sqlWhereTipoConPrioridad('m', 'afiliacion')
+            )->fetchColumn();
+            $out['traspaso'] = (int) $pdo->query(
+                'SELECT COALESCE(SUM(m.traspaso), 0) FROM movimiento_torneo m WHERE ' . $base
+                . ' AND m.estatus = ' . self::ESTATUS_PENDIENTE . ' AND ' . self::sqlWhereTipoConPrioridad('m', 'traspaso')
+            )->fetchColumn();
+            $out['carnet'] = (int) $pdo->query(
+                'SELECT COALESCE(SUM(m.carnet), 0) FROM movimiento_torneo m WHERE ' . $base
+                . ' AND m.estatus = ' . self::ESTATUS_PENDIENTE . ' AND ' . self::sqlWhereTipoConPrioridad('m', 'carnet')
+            )->fetchColumn();
+        } catch (Throwable $e) {
+            error_log('SolicitudesAsociacionService::contadores: ' . $e->getMessage());
+        }
+
+        return $out;
     }
 
     public static function etiquetaTipo(string $tipo): string
@@ -55,43 +133,6 @@ final class SolicitudesAsociacionService
             default:
                 return 'Solicitud';
         }
-    }
-
-    /**
-     * @return array{total:int,pendiente:int,afiliacion:int,traspaso:int,carnet:int}
-     */
-    public static function contadores(PDO $pdo, ?int $soloPendientes = null): array
-    {
-        $out = [
-            'total' => 0,
-            'pendiente' => 0,
-            'afiliacion' => 0,
-            'traspaso' => 0,
-            'carnet' => 0,
-        ];
-        if (!self::tablaDisponible($pdo)) {
-            return $out;
-        }
-        $base = self::sqlBaseSolicitudes('m');
-        try {
-            $out['total'] = (int) $pdo->query("SELECT COUNT(*) FROM movimiento_torneo m WHERE {$base}")->fetchColumn();
-            $out['pendiente'] = (int) $pdo->query(
-                "SELECT COUNT(*) FROM movimiento_torneo m WHERE {$base} AND m.estatus = " . self::ESTATUS_PENDIENTE
-            )->fetchColumn();
-            $out['afiliacion'] = (int) $pdo->query(
-                "SELECT COUNT(*) FROM movimiento_torneo m WHERE {$base} AND m.estatus = " . self::ESTATUS_PENDIENTE . ' AND m.afiliacion > 0'
-            )->fetchColumn();
-            $out['traspaso'] = (int) $pdo->query(
-                "SELECT COUNT(*) FROM movimiento_torneo m WHERE {$base} AND m.estatus = " . self::ESTATUS_PENDIENTE . ' AND m.traspaso > 0'
-            )->fetchColumn();
-            $out['carnet'] = (int) $pdo->query(
-                "SELECT COUNT(*) FROM movimiento_torneo m WHERE {$base} AND m.estatus = " . self::ESTATUS_PENDIENTE . ' AND m.carnet > 0'
-            )->fetchColumn();
-        } catch (Throwable $e) {
-            error_log('SolicitudesAsociacionService::contadores: ' . $e->getMessage());
-        }
-
-        return $out;
     }
 
     /**
@@ -114,12 +155,8 @@ final class SolicitudesAsociacionService
             $where[] = 'm.estatus = ?';
             $params[] = $estatusFiltro;
         }
-        if ($tipoFiltro === 'afiliacion') {
-            $where[] = 'm.afiliacion > 0';
-        } elseif ($tipoFiltro === 'traspaso') {
-            $where[] = 'm.traspaso > 0';
-        } elseif ($tipoFiltro === 'carnet') {
-            $where[] = 'm.carnet > 0';
+        if ($tipoFiltro !== 'todas') {
+            $where[] = self::sqlWhereTipoConPrioridad('m', $tipoFiltro);
         }
         $sql = "
             SELECT m.*,
@@ -139,10 +176,62 @@ final class SolicitudesAsociacionService
         foreach ($rows as &$r) {
             $r['tipo_solicitud'] = self::resolverTipoFila($r);
             $r['tipo_label'] = self::etiquetaTipo($r['tipo_solicitud']);
+            $r['cantidad_tipo'] = self::cantidadSolicitudesTipo($r, $r['tipo_solicitud']);
         }
         unset($r);
 
         return $rows;
+    }
+
+    /**
+     * IDs pendientes del reporte actual (filtro tipo + prioridad).
+     *
+     * @return list<int>
+     */
+    public static function idsPendientesPorTipo(PDO $pdo, string $tipoFiltro = 'todas'): array
+    {
+        if (!self::tablaDisponible($pdo)) {
+            return [];
+        }
+        $tipoFiltro = in_array($tipoFiltro, self::TIPOS_FILTRO, true) ? $tipoFiltro : 'todas';
+        $where = [self::sqlBaseSolicitudes('m'), 'm.estatus = ' . self::ESTATUS_PENDIENTE];
+        if ($tipoFiltro !== 'todas') {
+            $where[] = self::sqlWhereTipoConPrioridad('m', $tipoFiltro);
+        }
+        $sql = 'SELECT m.id FROM movimiento_torneo m WHERE ' . implode(' AND ', $where) . ' ORDER BY m.id ASC';
+        $st = $pdo->query($sql);
+
+        return array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN) ?: []);
+    }
+
+    /**
+     * @return array{ok: bool, message: string, aprobadas: int, fallidas: int}
+     */
+    public static function aprobarTodasPendientes(PDO $pdo, string $tipoFiltro, int $adminId): array
+    {
+        $ids = self::idsPendientesPorTipo($pdo, $tipoFiltro);
+        if ($ids === []) {
+            return ['ok' => false, 'message' => 'No hay solicitudes pendientes en este reporte.', 'aprobadas' => 0, 'fallidas' => 0];
+        }
+        $ok = 0;
+        $fail = 0;
+        foreach ($ids as $id) {
+            if (self::aprobar($pdo, $id, $adminId)) {
+                $ok++;
+            } else {
+                $fail++;
+            }
+        }
+        $label = $tipoFiltro === 'todas' ? 'solicitudes' : self::etiquetaTipo($tipoFiltro);
+        if ($ok <= 0) {
+            return ['ok' => false, 'message' => 'No se pudo aprobar ninguna solicitud.', 'aprobadas' => 0, 'fallidas' => $fail];
+        }
+        $msg = $ok . ' ' . strtolower($label) . ' aprobada(s)';
+        if ($fail > 0) {
+            $msg .= '; ' . $fail . ' no procesada(s)';
+        }
+
+        return ['ok' => true, 'message' => $msg . '.', 'aprobadas' => $ok, 'fallidas' => $fail];
     }
 
     public static function obtener(PDO $pdo, int $id): ?array

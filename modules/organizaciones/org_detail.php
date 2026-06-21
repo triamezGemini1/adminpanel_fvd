@@ -452,13 +452,10 @@ $url_editar_org = AppHelpers::dashboard('mi_organizacion', ['id' => (int) $organ
 
 
 
+    <?php if (!$is_admin_general || $can_edit_org): ?>
     <div class="mt-2 d-flex flex-wrap gap-1" id="bottom-page">
 
-        <?php if (!empty($is_admin_general)): ?>
-
-            <a href="index.php?page=organizaciones" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>Listado</a>
-
-        <?php else: ?>
+        <?php if (!$is_admin_general): ?>
 
             <a href="index.php?page=home" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>Inicio</a>
 
@@ -471,6 +468,7 @@ $url_editar_org = AppHelpers::dashboard('mi_organizacion', ['id' => (int) $organ
         <?php endif; ?>
 
     </div>
+    <?php endif; ?>
 
 </div>
 

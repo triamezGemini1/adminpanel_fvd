@@ -32,7 +32,7 @@ if (!Auth::canAccessTournament($torneoId)) {
 }
 
 $pdo = DB::pdo();
-$clubId = AsociacionAdminHelper::clubFiltroInscripcionSitio($pdo, $clubPost > 0 ? $clubPost : null);
+$clubId = AsociacionAdminHelper::clubFiltroInscripcionSitio($pdo, $clubPost > 0 ? $clubPost : null, $torneoId);
 if ($clubId === null || $clubId <= 0) {
     http_response_code(400);
     echo json_encode(['success' => false, 'error' => 'Seleccione la asociación', 'code' => 'club_requerido']);

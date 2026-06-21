@@ -10,6 +10,7 @@ require_once __DIR__ . '/../../config/db.php';
 require_once __DIR__ . '/../../config/csrf.php';
 require_once __DIR__ . '/../../config/auth.php';
 require_once __DIR__ . '/../../lib/file_upload.php';
+require_once __DIR__ . '/../../lib/app_helpers.php';
 
 Auth::requireRole(['admin_general','admin_torneo','admin_club']);
 CSRF::validate();
@@ -316,8 +317,7 @@ try {
         $success_msg = 'Torneo creado exitosamente';
     }
     $_SESSION['success'] = $success_msg;
-    $script_path = isset($_SERVER['SCRIPT_NAME']) ? $_SERVER['SCRIPT_NAME'] : 'index.php';
-    $redirect_url = $script_path . '?page=tournaments&success=' . urlencode($success_msg);
+    $redirect_url = class_exists('AppHelpers') ? AppHelpers::tournamentsAdminPage(['success' => $success_msg]) : 'index.php?page=tournaments&success=' . urlencode($success_msg);
     if (ob_get_level()) {
         ob_end_clean();
     }
@@ -332,8 +332,7 @@ try {
     $error_msg = $e->getMessage();
     error_log('Tournaments save error: ' . $error_msg);
     $_SESSION['error'] = $error_msg;
-    $script_path = isset($_SERVER['SCRIPT_NAME']) ? $_SERVER['SCRIPT_NAME'] : 'index.php';
-    $redirect_url = $script_path . '?page=tournaments&action=new&error=' . urlencode($error_msg);
+    $redirect_url = class_exists('AppHelpers') ? AppHelpers::tournamentsAdminPage(['action' => 'new', 'error' => $error_msg]) : 'index.php?page=tournaments&action=new&error=' . urlencode($error_msg);
     if (ob_get_level()) ob_end_clean();
     if (!headers_sent()) {
         header('Location: ' . $redirect_url, true, 302);

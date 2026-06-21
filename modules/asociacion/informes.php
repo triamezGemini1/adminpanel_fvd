@@ -18,17 +18,34 @@ FvdAdminGate::rejectPageIfDisabled('asociacion/informes');
 Auth::requireRole(['admin_general', 'admin_torneo', 'admin_club']);
 
 $pdo = DB::pdo();
-$club = Auth::clubOperativoAsociacion();
+$club = AsociacionAdminHelper::clubReporteAsociacion($pdo);
+if (!Auth::isAdminGeneral() && $club === null) {
+    echo '<div class="alert alert-warning m-4">No se encontró la asociación activa de su usuario. Contacte al administrador FVD.</div>';
+    return;
+}
 $torneoId = (int) ($_GET['torneo_id'] ?? 0);
 if ($torneoId <= 0) {
     $torneoId = (int) (FvdMovimientoTorneoHelper::torneoActivoId($pdo) ?? 0);
 }
-$urlPanel = AppHelpers::dashboard('asociacion_panel', array_filter(['torneo_id' => $torneoId ?: null]));
+$urlPanel = AsociacionAdminHelper::urlPanelAsociacion(array_filter(['torneo_id' => $torneoId ?: null]));
 $cssFvd = AppHelpers::assetVersion('assets/css/fvd-afiliacion-forms.css');
 $qTorneo = $torneoId > 0 ? ['torneo_id' => $torneoId] : [];
-$u = static fn (string $page, array $extra = []) => AppHelpers::dashboard($page, $qTorneo + $extra);
+$u = static fn (string $page, array $extra = []) => AppHelpers::dashboard(
+    $page,
+    AsociacionAdminHelper::paramsAdminAsoc($qTorneo + $extra)
+);
 
 $consolidado = [];
+$resumenClub = null;
+if ($torneoId > 0 && $club !== null) {
+    $clubIdInf = (int) ($club['id'] ?? 0);
+    foreach (FvdInformeAsociacionService::consolidadoPorClub($pdo, $torneoId) as $row) {
+        if ((int) ($row['id'] ?? 0) === $clubIdInf) {
+            $resumenClub = $row;
+            break;
+        }
+    }
+}
 if (Auth::isAdminGeneral() && $club === null) {
     $consolidado = FvdInformeAsociacionService::consolidadoPorClub($pdo, $torneoId > 0 ? $torneoId : null);
 }
@@ -72,6 +89,28 @@ if (Auth::isAdminGeneral() && $club === null) {
             </a>
         </div>
 
+        <?php if ($resumenClub !== null): ?>
+            <h2 class="afiliacion-block-title">Movimientos — <?= htmlspecialchars((string) ($resumenClub['nombre'] ?? '')) ?></h2>
+            <div class="reporte-vista table-responsive mb-3">
+                <table class="fvd-table table table-sm mb-0">
+                    <thead>
+                        <tr>
+                            <th class="text-center">Afiliación</th>
+                            <th class="text-center">Carnet</th>
+                            <th class="text-center">Traspaso</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="text-center"><?= (int) ($resumenClub['n_afiliacion'] ?? 0) ?></td>
+                            <td class="text-center"><?= (int) ($resumenClub['n_carnet'] ?? 0) ?></td>
+                            <td class="text-center"><?= (int) ($resumenClub['n_traspaso'] ?? 0) ?></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+
         <?php if ($consolidado !== []): ?>
             <h2 class="afiliacion-block-title">Consolidado (admin general)</h2>
             <div class="reporte-vista table-responsive">
@@ -99,7 +138,6 @@ if (Auth::isAdminGeneral() && $club === null) {
         <?php endif; ?>
 
         <div class="afiliacion-actions mt-3">
-            <a href="<?= htmlspecialchars($urlPanel) ?>" class="btn fvd-btn-secondary btn-sm">Volver al panel</a>
             <button type="button" class="btn fvd-btn-secondary btn-sm" onclick="window.print()"><i class="fas fa-print me-1"></i>Imprimir</button>
         </div>
     </div>

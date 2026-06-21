@@ -46,6 +46,8 @@ final class AsociacionAdminHelper
         'torneo_gestion',
         'tournament_admin',
         'finanzas/resumen_asociacion',
+        'finanzas/gestionar_pago',
+        'finanzas/consultar_torneos',
         'reportes_pago_usuarios',
         'organizaciones',
         'users/profile',
@@ -100,11 +102,91 @@ final class AsociacionAdminHelper
         if ($club !== null) {
             return $club;
         }
+        if ($role === 'admin_general' && class_exists('Auth', false) && Auth::isAdminGeneral()) {
+            $clubIdGet = (int) ($_GET['club_id'] ?? $_POST['club_id'] ?? 0);
+            if ($clubIdGet <= 0) {
+                $clubIdGet = self::adminAsocClubIdActivo();
+            }
+
+            return $clubIdGet > 0 ? self::clubFilasOperativasPorId($pdo, $clubIdGet) : null;
+        }
+        if ($role === 'admin_torneo' && $userId > 0) {
+            $cid = class_exists('Auth') ? (int) (Auth::getUserClubId() ?? 0) : 0;
+            if ($cid > 0) {
+                $club = self::clubFilasOperativasPorId($pdo, $cid);
+                if ($club !== null) {
+                    return $club;
+                }
+            }
+
+            return null;
+        }
         if ($role !== 'admin_club' || $userId <= 0) {
             return null;
         }
-        $cid = class_exists('Auth') ? (int) (Auth::getUserClubId() ?? 0) : 0;
-        if ($cid <= 0) {
+        $cid = class_exists('Auth', false) && (int) (Auth::id() ?? 0) === $userId
+            ? (int) (Auth::getUserClubId() ?? 0)
+            : 0;
+        $entidadUsuario = class_exists('Auth', false) && (int) (Auth::id() ?? 0) === $userId
+            ? (int) (Auth::user()['entidad'] ?? 0)
+            : 0;
+        if ($cid <= 0 || $entidadUsuario <= 0) {
+            $stU = $pdo->prepare('SELECT club_id, entidad FROM usuarios WHERE id = ? LIMIT 1');
+            $stU->execute([$userId]);
+            $uRow = $stU->fetch(PDO::FETCH_ASSOC);
+            if (is_array($uRow)) {
+                if ($cid <= 0) {
+                    $cid = (int) ($uRow['club_id'] ?? 0);
+                }
+                if ($entidadUsuario <= 0) {
+                    $entidadUsuario = (int) ($uRow['entidad'] ?? 0);
+                }
+            }
+        }
+        if ($cid > 0) {
+            $club = self::clubFilasOperativasPorId($pdo, $cid);
+            if ($club !== null) {
+                return $club;
+            }
+        }
+        $stAdmin = $pdo->prepare('
+            SELECT c.*, e.nombre AS entidad_nombre
+            FROM clubes c
+            LEFT JOIN entidad e ON e.id = c.entidad
+            WHERE c.admin_club_id = ? AND c.estatus = 1
+            ORDER BY c.id ASC
+            LIMIT 1
+        ');
+        $stAdmin->execute([$userId]);
+        $row = $stAdmin->fetch(PDO::FETCH_ASSOC);
+        if (is_array($row) && $row !== []) {
+            return $row;
+        }
+        if ($entidadUsuario > 0) {
+            $stEnt = $pdo->prepare('
+                SELECT c.*, e.nombre AS entidad_nombre
+                FROM clubes c
+                LEFT JOIN entidad e ON e.id = c.entidad
+                WHERE c.entidad = ? AND c.estatus = 1
+                ORDER BY c.id ASC
+                LIMIT 1
+            ');
+            $stEnt->execute([$entidadUsuario]);
+            $rowEnt = $stEnt->fetch(PDO::FETCH_ASSOC);
+            if (is_array($rowEnt) && $rowEnt !== []) {
+                return $rowEnt;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public static function clubFilasOperativasPorId(PDO $pdo, int $clubId): ?array
+    {
+        if ($clubId <= 0) {
             return null;
         }
         $st = $pdo->prepare('
@@ -114,10 +196,298 @@ final class AsociacionAdminHelper
             WHERE c.id = ? AND c.estatus = 1
             LIMIT 1
         ');
-        $st->execute([$cid]);
+        $st->execute([$clubId]);
         $row = $st->fetch(PDO::FETCH_ASSOC);
 
         return is_array($row) && $row !== [] ? $row : null;
+    }
+
+    /**
+     * Asociaciones activas para selector (admin general).
+     *
+     * @return list<array{id:int,nombre:string,entidad_nombre:string}>
+     */
+    public static function listarClubesActivosSelector(PDO $pdo): array
+    {
+        $st = $pdo->query('
+            SELECT c.id, c.nombre, COALESCE(e.nombre, \'\') AS entidad_nombre
+            FROM clubes c
+            LEFT JOIN entidad e ON e.id = c.entidad
+            WHERE c.estatus = 1
+            ORDER BY e.nombre ASC, c.nombre ASC
+        ');
+
+        return $st ? ($st->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
+    }
+
+    /**
+     * Asociaciones activas y afiliadas a una organización (una fila por código entidad).
+     *
+     * @return list<array{codigo:int,id:int,nombre:string,entidad:int}>
+     */
+    public static function listarClubesActivosPorOrganizacion(PDO $pdo, ?int $organizacionId = null): array
+    {
+        if (!class_exists('EntidadFvdCatalogo', false)) {
+            require_once __DIR__ . '/EntidadFvdCatalogo.php';
+        }
+        $orgId = $organizacionId ?? (class_exists('FvdConfig') ? (int) FvdConfig::ORGANIZACION_ID : 1);
+        if ($orgId <= 0) {
+            return [];
+        }
+        $stOrg = $pdo->prepare('SELECT * FROM organizaciones WHERE id = ? AND estatus = 1 LIMIT 1');
+        $stOrg->execute([$orgId]);
+        $organizacion = $stOrg->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($organizacion) || $organizacion === []) {
+            return [];
+        }
+
+        $has_cod_org = false;
+        try {
+            $has_cod_org = (bool) $pdo->query("SHOW COLUMNS FROM clubes LIKE 'cod_org'")->fetch(PDO::FETCH_ASSOC);
+        } catch (Throwable $ignored) {
+            $has_cod_org = false;
+        }
+        $hasUsuariosTerritorio = false;
+        try {
+            $hasUsuariosTerritorio = (bool) $pdo->query("SHOW COLUMNS FROM usuarios LIKE 'cod_org'")->fetch(PDO::FETCH_ASSOC);
+        } catch (Throwable $ignored) {
+            $hasUsuariosTerritorio = false;
+        }
+
+        $organizacion_ref = (int) ($organizacion['cod_org'] ?? 0);
+        if ($organizacion_ref <= 0) {
+            $organizacion_ref = (int) ($organizacion['id'] ?? $orgId);
+        }
+        $organizacion_entidad_ref = FvdConfig::entidadTerritorioEfectivaOrganizacion($organizacion);
+        $usuarios_territorio_expr = OrganizacionDashboardStats::usuarioTerritorioCoalesceExpr($pdo);
+
+        $normalizarOrg = static function (string $s): string {
+            $s = trim($s);
+            $s = strtr($s, [
+                'Á' => 'A', 'É' => 'E', 'Í' => 'I', 'Ó' => 'O', 'Ú' => 'U', 'Ñ' => 'N',
+                'á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ñ' => 'n',
+            ]);
+
+            return strtoupper($s);
+        };
+        $esFvd = $orgId === (int) FvdConfig::ORGANIZACION_ID
+            || str_contains($normalizarOrg((string) ($organizacion['nombre'] ?? '')), 'FEDERACION VENEZOLANA DE DOMINO');
+
+        $rows = [];
+        if ($hasUsuariosTerritorio && $esFvd) {
+            $fedClubExpr = $has_cod_org
+                ? '(' . OrganizacionDashboardStats::clubFederacionCodigoSqlExpr($pdo, 'c') . ') = ?'
+                : 'c.cod_org = ?';
+            $st = $pdo->prepare("
+                SELECT
+                    COALESCE(c.id, 0) AS id,
+                    COALESCE(NULLIF(TRIM(c.nombre), ''), NULLIF(TRIM(e.nombre), ''), CONCAT('Entidad ', ue.entidad)) AS nombre,
+                    ue.entidad AS entidad
+                FROM (
+                    SELECT DISTINCT u.entidad
+                    FROM usuarios u
+                    WHERE {$usuarios_territorio_expr} = ?
+                      AND COALESCE(u.entidad, 0) > 0
+                      AND COALESCE(u.numfvd, 0) > 0
+                ) ue
+                LEFT JOIN clubes c
+                    ON {$fedClubExpr}
+                   AND c.entidad = ue.entidad
+                   AND c.estatus = 1
+                LEFT JOIN entidad e ON e.id = ue.entidad
+                ORDER BY ue.entidad ASC
+            ");
+            $st->execute($has_cod_org
+                ? [$organizacion_entidad_ref, OrganizacionDashboardStats::federacionCodigoDesdeOrganizacion($organizacion)]
+                : [$organizacion_entidad_ref, $organizacion_ref]);
+            $rows = $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        } else {
+            [$clubWhere, $clubParams] = OrganizacionDashboardStats::clubScopeWhereForOrganizacion($pdo, $organizacion);
+            $st = $pdo->prepare("
+                SELECT c.id, c.nombre, c.entidad
+                FROM clubes c
+                WHERE c.estatus = 1 AND ({$clubWhere})
+                ORDER BY COALESCE(NULLIF(c.entidad, 0), c.id) ASC, c.id ASC
+            ");
+            $st->execute($clubParams);
+            $rows = $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        }
+
+        $unicos = [];
+        $seen = [];
+        foreach ($rows as $row) {
+            $entidadCod = (int) ($row['entidad'] ?? 0);
+            $clubKey = $entidadCod > 0 ? $entidadCod : (int) ($row['id'] ?? 0);
+            if ($clubKey <= 0) {
+                continue;
+            }
+            if (isset($seen[$clubKey])) {
+                $prevIdx = $seen[$clubKey];
+                $prevId = (int) ($unicos[$prevIdx]['id'] ?? 0);
+                $curId = (int) ($row['id'] ?? 0);
+                if ($prevId <= 0 && $curId > 0) {
+                    $unicos[$prevIdx] = $row;
+                }
+                continue;
+            }
+            $seen[$clubKey] = count($unicos);
+            $unicos[] = $row;
+        }
+
+        $idsPermitidosOrg = OrganizacionDashboardStats::clubIdsForOrganizacion($pdo, $organizacion, $has_cod_org);
+        $out = [];
+        foreach ($unicos as $row) {
+            $entidadCod = (int) ($row['entidad'] ?? 0);
+            $codigo = $entidadCod > 0 ? $entidadCod : (int) ($row['id'] ?? 0);
+            $clubIdRaw = (int) ($row['id'] ?? 0);
+            if (!empty($idsPermitidosOrg) && $clubIdRaw > 0 && !in_array($clubIdRaw, $idsPermitidosOrg, true)) {
+                continue;
+            }
+            $clubId = $clubIdRaw;
+            if ($clubId <= 0 && $entidadCod > 0) {
+                $clubId = (int) (self::resolverClubIdDesdeEntidad($pdo, $entidadCod) ?? 0);
+            }
+            if ($clubId <= 0 && $entidadCod > 0) {
+                $clubId = $entidadCod;
+            }
+            $nombreDb = trim((string) ($row['nombre'] ?? ''));
+            $out[] = [
+                'codigo' => $codigo,
+                'id' => $clubId,
+                'nombre' => EntidadFvdCatalogo::normalizarNombre($codigo, $nombreDb),
+                'entidad' => $entidadCod,
+            ];
+        }
+
+        usort($out, static function (array $a, array $b): int {
+            return ((int) ($a['codigo'] ?? 0)) <=> ((int) ($b['codigo'] ?? 0));
+        });
+
+        return $out;
+    }
+
+    private const SESSION_ADMIN_ASOC_CLUB = 'admin_asoc_club_id';
+
+    /** Persiste la asociación activa del admin general (panel admin asoc). */
+    public static function syncAdminAsocClubContext(PDO $pdo): void
+    {
+        if (!class_exists('Auth', false) || !Auth::isAdminGeneral()) {
+            unset($_SESSION[self::SESSION_ADMIN_ASOC_CLUB]);
+            return;
+        }
+        $clubIdGet = (int) ($_GET['club_id'] ?? $_POST['club_id'] ?? 0);
+        if ($clubIdGet <= 0) {
+            return;
+        }
+        $ids = array_map(static fn (array $row): int => (int) ($row['id'] ?? 0), self::listarClubesActivosPorOrganizacion($pdo));
+        if (in_array($clubIdGet, $ids, true)) {
+            $_SESSION[self::SESSION_ADMIN_ASOC_CLUB] = $clubIdGet;
+        }
+    }
+
+    public static function clearAdminAsocClubContext(): void
+    {
+        unset($_SESSION[self::SESSION_ADMIN_ASOC_CLUB]);
+    }
+
+    public static function adminAsocClubIdActivo(): int
+    {
+        if (!class_exists('Auth', false) || !Auth::isAdminGeneral()) {
+            return 0;
+        }
+
+        return (int) ($_SESSION[self::SESSION_ADMIN_ASOC_CLUB] ?? 0);
+    }
+
+    public static function enContextoAdminAsoc(): bool
+    {
+        return self::adminAsocClubIdActivo() > 0;
+    }
+
+    /**
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
+    public static function paramsAdminAsoc(array $params = []): array
+    {
+        if (!self::enContextoAdminAsoc()) {
+            return array_filter($params, static fn ($v) => $v !== null && $v !== '');
+        }
+        $cid = self::adminAsocClubIdActivo();
+        if ($cid > 0 && !isset($params['club_id'])) {
+            $params['club_id'] = $cid;
+        }
+
+        return array_filter($params, static fn ($v) => $v !== null && $v !== '');
+    }
+
+    public static function paginaUsaContextoAdminAsoc(string $page): bool
+    {
+        if ($page === 'asociacion_panel') {
+            return true;
+        }
+        if (str_starts_with($page, 'asociacion/')) {
+            return true;
+        }
+
+        return in_array($page, [
+            'torneo_gestion',
+            'tournament_admin',
+            'finanzas/resumen_asociacion',
+            'finanzas/gestionar_pago',
+            'finanzas/consultar_torneos',
+            'reportes_pago_usuarios',
+        ], true);
+    }
+
+    /** URL de retorno al panel de la asociación activa (admin general en contexto admin asoc). */
+    public static function urlPanelAsociacion(array $params = []): string
+    {
+        if (!class_exists('AppHelpers', false)) {
+            require_once __DIR__ . '/app_helpers.php';
+        }
+
+        return AppHelpers::dashboard('asociacion_panel', self::paramsAdminAsoc($params));
+    }
+
+    /** Panel de control del admin general (sale del contexto admin asoc al cargar home). */
+    public static function urlPanelAdminGeneral(): string
+    {
+        if (!class_exists('AppHelpers', false)) {
+            require_once __DIR__ . '/app_helpers.php';
+        }
+
+        return AppHelpers::dashboard('home');
+    }
+
+    /**
+     * Contexto de club para inscripciones / reportes (operativo o admin asoc).
+     *
+     * @return array{club_id:int, entidad_id:int, club_nombre:string, entidad_nombre:string}|null
+     */
+    public static function contextoPanelAsociacionActivo(PDO $pdo, ?int $userId = null, ?string $role = null): ?array
+    {
+        if (!class_exists('Auth', false) || !Auth::user()) {
+            return null;
+        }
+        if (Auth::isOperativoSoloAsociacion()) {
+            return self::contextoInscripcionOperativa($pdo, $userId, $role);
+        }
+        if (Auth::isAdminGeneral() && self::enContextoAdminAsoc()) {
+            $club = self::clubOperativo($pdo, $userId ?? Auth::id(), $role ?? (string) (Auth::user()['role'] ?? ''));
+            if ($club === null) {
+                return null;
+            }
+
+            return [
+                'club_id' => (int) ($club['id'] ?? 0),
+                'entidad_id' => (int) ($club['entidad'] ?? 0),
+                'club_nombre' => trim((string) ($club['nombre'] ?? '')),
+                'entidad_nombre' => trim((string) ($club['entidad_nombre'] ?? '')),
+            ];
+        }
+
+        return null;
     }
 
     /**
@@ -262,11 +632,11 @@ final class AsociacionAdminHelper
     }
 
     /**
-     * WHERE torneos sede/provinciales del club (no masivos; cod_org / club_responsable).
+     * WHERE torneos FVD de la organización (sin filtro por entidad/asociación).
      *
      * @return array{0: string, 1: list<mixed>}
      */
-    private static function sqlWhereTorneosVisibleClub(PDO $pdo, int $orgFvdId, int $entidadClub): array
+    private static function sqlWhereTorneosOrganizacionFvd(PDO $pdo, int $orgFvdId, bool $excluirEventosMasivos = true): array
     {
         if ($orgFvdId <= 0) {
             return ['1=0', []];
@@ -290,14 +660,144 @@ final class AsociacionAdminHelper
             't',
             false
         );
-        $entSql = '';
-        $entParams = [];
+        $masivoSql = $excluirEventosMasivos ? '(COALESCE(t.es_evento_masivo, 0) = 0) AND (' : '(';
+
+        return [$masivoSql . $whereOrg . ')', $params];
+    }
+
+    /**
+     * WHERE torneos sede/provinciales del club (no masivos; cod_org / club_responsable).
+     *
+     * @return array{0: string, 1: list<mixed>}
+     */
+    private static function sqlWhereTorneosVisibleClub(PDO $pdo, int $orgFvdId, int $entidadClub): array
+    {
+        [$whereSql, $params] = self::sqlWhereTorneosOrganizacionFvd($pdo, $orgFvdId);
         if ($entidadClub > 0) {
-            $entSql = ' AND (t.entidad = ? OR t.entidad IN (0, 999))';
-            $entParams[] = $entidadClub;
+            $whereSql .= ' AND (t.entidad = ? OR t.entidad IN (0, 999))';
+            $params[] = $entidadClub;
         }
 
-        return ['(COALESCE(t.es_evento_masivo, 0) = 0) AND (' . $whereOrg . ')' . $entSql, array_merge($params, $entParams)];
+        return [$whereSql, $params];
+    }
+
+    /**
+     * Periodo lectivo FVD: inicia en el 1.er trimestre (enero) y concluye en noviembre/diciembre.
+     *
+     * @return array{anio: int, inicio: string, fin: string, etiqueta: string}
+     */
+    public static function periodoLectivoActual(?\DateTimeInterface $ref = null): array
+    {
+        $ref = $ref ?? new \DateTimeImmutable('today');
+        $anio = (int) $ref->format('Y');
+
+        return [
+            'anio' => $anio,
+            'inicio' => sprintf('%04d-01-01', $anio),
+            'fin' => sprintf('%04d-12-31', $anio),
+            'etiqueta' => (string) $anio,
+        ];
+    }
+
+    /**
+     * Periodo lectivo de referencia: año en curso; si no hay torneos, el anterior.
+     *
+     * @return array{anio: int, inicio: string, fin: string, etiqueta: string}
+     */
+    public static function periodoLectivoUltimo(?\DateTimeInterface $ref = null): array
+    {
+        return self::periodoLectivoActual($ref);
+    }
+
+    /**
+     * @return array{anio: int, inicio: string, fin: string, etiqueta: string}
+     */
+    public static function periodoLectivoAnterior(array $periodo): array
+    {
+        $anio = (int) ($periodo['anio'] ?? 0) - 1;
+        if ($anio <= 0) {
+            return $periodo;
+        }
+
+        return [
+            'anio' => $anio,
+            'inicio' => sprintf('%04d-01-01', $anio),
+            'fin' => sprintf('%04d-12-31', $anio),
+            'etiqueta' => (string) $anio,
+        ];
+    }
+
+    /** @return string */
+    private static function columnasExtraTorneosPanel(PDO $pdo): string
+    {
+        $hasParent = false;
+        $hasFinal = false;
+        try {
+            $hasParent = (bool) $pdo->query("SHOW COLUMNS FROM tournaments LIKE 'parent_event_id'")->fetchColumn();
+            $hasFinal = (bool) $pdo->query("SHOW COLUMNS FROM tournaments LIKE 'finalizado'")->fetchColumn();
+        } catch (Throwable $e) {
+            $hasParent = false;
+            $hasFinal = false;
+        }
+        $extraCols = $hasParent ? ', t.parent_event_id' : ', NULL AS parent_event_id';
+        $extraCols .= $hasFinal ? ', COALESCE(t.finalizado, 0) AS finalizado' : ', 0 AS finalizado';
+
+        return $extraCols;
+    }
+
+    /**
+     * Torneos del periodo lectivo (consulta: incluye realizados y activos de la organización FVD).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function listarTorneosPeriodoLectivo(PDO $pdo, int $orgFvdId, ?int $anioLectivo = null, int $limite = 200): array
+    {
+        if ($orgFvdId <= 0) {
+            return [];
+        }
+        $periodo = $anioLectivo !== null && $anioLectivo > 0
+            ? [
+                'anio' => $anioLectivo,
+                'inicio' => sprintf('%04d-01-01', $anioLectivo),
+                'fin' => sprintf('%04d-12-31', $anioLectivo),
+                'etiqueta' => (string) $anioLectivo,
+            ]
+            : self::periodoLectivoUltimo();
+        $rows = self::queryTorneosEnPeriodo($pdo, $orgFvdId, $periodo, $limite);
+
+        if ($rows === [] && $anioLectivo === null) {
+            $anioPrev = self::periodoLectivoAnterior($periodo);
+            if ((int) $anioPrev['anio'] > 0) {
+                $rows = self::queryTorneosEnPeriodo($pdo, $orgFvdId, $anioPrev, $limite);
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param array{anio: int, inicio: string, fin: string, etiqueta: string} $periodo
+     * @return list<array<string, mixed>>
+     */
+    private static function queryTorneosEnPeriodo(PDO $pdo, int $orgFvdId, array $periodo, int $limite): array
+    {
+        [$whereSql, $params] = self::sqlWhereTorneosOrganizacionFvd($pdo, $orgFvdId, false);
+        $whereSql .= ' AND t.fechator IS NOT NULL AND t.fechator >= ? AND t.fechator <= ?';
+        $whereSql .= ' AND COALESCE(t.es_evento_masivo, 0) <> 4';
+        $params[] = $periodo['inicio'];
+        $params[] = $periodo['fin'];
+        $extraCols = self::columnasExtraTorneosPanel($pdo);
+        $sql = '
+            SELECT t.id, t.nombre, t.es_evento_masivo, t.fechator, t.modalidad, t.clase, t.costo, t.lugar,
+                   t.permite_inscripcion_linea, t.entidad' . $extraCols . '
+            FROM tournaments t
+            WHERE ' . $whereSql . '
+            ORDER BY t.fechator DESC, t.id DESC
+            LIMIT ' . (int) max(1, min(300, $limite));
+        $st = $pdo->prepare($sql);
+        $st->execute($params);
+
+        return $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
 
     /**
@@ -349,20 +849,380 @@ final class AsociacionAdminHelper
         return $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
 
+    /**
+     * Torneos visibles para consulta de estado de cuenta (periodo lectivo; todas las asociaciones).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function listarTorneosConsultaEstadoCuenta(PDO $pdo, array $club, int $orgFvdId, int $limite = 80): array
+    {
+        unset($club);
+
+        return self::listarTorneosPeriodoLectivo($pdo, $orgFvdId, null, $limite);
+    }
+
+    /**
+     * Agrupa torneos para selector (campeonatos con variantes / torneos sueltos).
+     *
+     * @param list<array<string, mixed>> $torneos
+     * @return list<array{key: string, label: string, tipo: string, items: list<array<string, mixed>>}>
+     */
+    public static function agruparTorneosConsultaEstadoCuenta(array $torneos): array
+    {
+        if ($torneos === []) {
+            return [];
+        }
+        $byId = [];
+        foreach ($torneos as $t) {
+            $id = (int) ($t['id'] ?? 0);
+            if ($id > 0) {
+                $byId[$id] = $t;
+            }
+        }
+        $grupos = [];
+        $asignados = [];
+        foreach ($torneos as $t) {
+            $id = (int) ($t['id'] ?? 0);
+            if ($id <= 0 || isset($asignados[$id])) {
+                continue;
+            }
+            $parentId = (int) ($t['parent_event_id'] ?? 0);
+            $clase = (int) ($t['clase'] ?? 1);
+            $rootId = $parentId > 0 ? $parentId : $id;
+            $hermanos = [];
+            foreach ($byId as $candId => $cand) {
+                $cParent = (int) ($cand['parent_event_id'] ?? 0);
+                $cRoot = $cParent > 0 ? $cParent : $candId;
+                if ($cRoot === $rootId || $candId === $rootId) {
+                    $hermanos[$candId] = $cand;
+                    $asignados[$candId] = true;
+                }
+            }
+            if ($hermanos === []) {
+                continue;
+            }
+            uasort($hermanos, static fn (array $a, array $b): int => strcmp((string) ($a['nombre'] ?? ''), (string) ($b['nombre'] ?? '')));
+            $items = array_values($hermanos);
+            $rootRow = $byId[$rootId] ?? $items[0];
+            $esCampeonato = $clase === 2 || $parentId > 0 || count($items) > 1;
+            $label = $esCampeonato && count($items) > 1
+                ? self::labelCampeonatoDesdeVariantes($items)
+                : (string) ($rootRow['nombre'] ?? ('Torneo #' . $rootId));
+            $tipo = $esCampeonato ? 'campeonato' : 'torneo';
+            $key = $tipo . '_' . $rootId;
+            if (!isset($grupos[$key])) {
+                $grupos[$key] = ['key' => $key, 'label' => $label, 'tipo' => $tipo, 'items' => []];
+            }
+            foreach ($items as $it) {
+                $grupos[$key]['items'][] = $it;
+            }
+        }
+        $out = array_values($grupos);
+        usort($out, static function (array $a, array $b): int {
+            $da = strtotime((string) (($a['items'][0]['fechator'] ?? '') ?: '1970-01-01'));
+            $db = strtotime((string) (($b['items'][0]['fechator'] ?? '') ?: '1970-01-01'));
+
+            return $db <=> $da;
+        });
+
+        return $out;
+    }
+
+    /**
+     * Variantes de estado de cuenta: torneo suelto (1) o campeonato (2–3+ hermanos).
+     *
+     * @param list<array<string, mixed>> $torneosRaw
+     * @return list<array<string, mixed>>
+     */
+    public static function variantesEstadoCuentaParaTorneo(array $torneosRaw, int $torneoId): array
+    {
+        if ($torneoId <= 0) {
+            return [];
+        }
+        $byId = [];
+        foreach ($torneosRaw as $t) {
+            $id = (int) ($t['id'] ?? 0);
+            if ($id > 0) {
+                $byId[$id] = $t;
+            }
+        }
+        if (!isset($byId[$torneoId])) {
+            return [['id' => $torneoId, 'nombre' => '']];
+        }
+        $sel = $byId[$torneoId];
+        $parentId = (int) ($sel['parent_event_id'] ?? 0);
+        $clase = (int) ($sel['clase'] ?? 1);
+        $rootId = $parentId > 0 ? $parentId : $torneoId;
+        $hermanos = [];
+        foreach ($byId as $candId => $cand) {
+            $cParent = (int) ($cand['parent_event_id'] ?? 0);
+            $cRoot = $cParent > 0 ? $cParent : $candId;
+            if ($cRoot === $rootId || $candId === $rootId) {
+                $hermanos[$candId] = $cand;
+            }
+        }
+        $esCampeonato = $clase === 2 || $parentId > 0 || count($hermanos) > 1;
+        if (!$esCampeonato || count($hermanos) <= 1) {
+            return [$sel];
+        }
+        uasort($hermanos, static fn (array $a, array $b): int => strcmp((string) ($a['nombre'] ?? ''), (string) ($b['nombre'] ?? '')));
+
+        return array_values($hermanos);
+    }
+
+    /**
+     * Variantes de campeonato desde BD (hermanos por parent_event_id / raíz).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function variantesEstadoCuentaDesdeDb(PDO $pdo, int $torneoId): array
+    {
+        if ($torneoId <= 0) {
+            return [];
+        }
+        $hasParent = false;
+        try {
+            $hasParent = (bool) $pdo->query("SHOW COLUMNS FROM tournaments LIKE 'parent_event_id'")->fetchColumn();
+        } catch (Throwable $e) {
+            $hasParent = false;
+        }
+        $parentCol = $hasParent ? ', parent_event_id' : ', NULL AS parent_event_id';
+        $st = $pdo->prepare(
+            'SELECT id, nombre, clase, modalidad, fechator' . $parentCol . ' FROM tournaments WHERE id = ? LIMIT 1'
+        );
+        $st->execute([$torneoId]);
+        $sel = $st->fetch(PDO::FETCH_ASSOC);
+        if (!$sel) {
+            return [];
+        }
+        $parentId = (int) ($sel['parent_event_id'] ?? 0);
+        $rootId = $parentId > 0 ? $parentId : $torneoId;
+        $clase = (int) ($sel['clase'] ?? 1);
+        if (!$hasParent && $clase !== 2) {
+            return [$sel];
+        }
+        if ($hasParent) {
+            $stH = $pdo->prepare(
+                'SELECT id, nombre, clase, modalidad, fechator, parent_event_id
+                 FROM tournaments
+                 WHERE id = ? OR parent_event_id = ?
+                 ORDER BY nombre ASC, id ASC'
+            );
+            $stH->execute([$rootId, $rootId]);
+            $hermanos = $stH->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        } else {
+            $hermanos = [$sel];
+        }
+        if (count($hermanos) <= 1) {
+            return [$sel];
+        }
+
+        return $hermanos;
+    }
+
+    /**
+     * Etiqueta legible del campeonato (p. ej. «Campeonato por equipos»).
+     *
+     * @param list<array<string, mixed>> $variantes
+     */
+    public static function labelCampeonatoDesdeVariantes(array $variantes): string
+    {
+        $variantes = array_values(array_filter($variantes, static fn (array $v): bool => (int) ($v['id'] ?? 0) > 0));
+        if ($variantes === []) {
+            return 'Campeonato';
+        }
+        if (count($variantes) === 1) {
+            return trim((string) ($variantes[0]['nombre'] ?? '')) ?: 'Torneo';
+        }
+
+        $root = $variantes[0];
+        $rootId = PHP_INT_MAX;
+        foreach ($variantes as $var) {
+            $id = (int) ($var['id'] ?? 0);
+            $parent = (int) ($var['parent_event_id'] ?? 0);
+            if ($parent === 0 && $id > 0 && $id < $rootId) {
+                $rootId = $id;
+                $root = $var;
+            }
+        }
+        if ($rootId === PHP_INT_MAX) {
+            $minId = min(array_map(static fn (array $v): int => (int) ($v['id'] ?? 0), $variantes));
+            foreach ($variantes as $var) {
+                if ((int) ($var['id'] ?? 0) === $minId) {
+                    $root = $var;
+                    break;
+                }
+            }
+        }
+
+        $clase = (int) ($root['clase'] ?? 0);
+        $modalidad = (int) ($root['modalidad'] ?? 0);
+        $modalidadEtiquetas = [
+            1 => 'individual',
+            2 => 'parejas',
+            3 => 'equipos',
+            4 => 'parejas fijas',
+        ];
+        if ($clase === 2 && isset($modalidadEtiquetas[$modalidad])) {
+            return 'Campeonato por ' . $modalidadEtiquetas[$modalidad];
+        }
+
+        $label = self::normalizarNombreVarianteCampeonato(trim((string) ($root['nombre'] ?? '')));
+        if ($label === '') {
+            $label = self::prefijoComunNombresVariantes($variantes);
+        }
+
+        return $label !== '' ? $label : ('Campeonato #' . (int) ($root['id'] ?? 0));
+    }
+
+    public static function normalizarNombreVarianteCampeonato(string $nombre): string
+    {
+        if ($nombre === '') {
+            return '';
+        }
+        $limpio = preg_replace(
+            '/\s*-\s*(SUB\s*\d+|MASCULINO|FEMENINO|M|F|HOMBRES|MUJERES|EQUIPOS.*)$/iu',
+            '',
+            $nombre
+        );
+        $limpio = preg_replace(
+            '/\s+(SUB\s*\d+|MASCULINO|FEMENINO|M|F|HOMBRES|MUJERES)$/iu',
+            '',
+            $limpio ?? $nombre
+        );
+
+        return trim((string) ($limpio ?? $nombre));
+    }
+
+    /**
+     * @param list<array<string, mixed>> $variantes
+     */
+    private static function prefijoComunNombresVariantes(array $variantes): string
+    {
+        $nombres = [];
+        foreach ($variantes as $var) {
+            $n = self::normalizarNombreVarianteCampeonato(trim((string) ($var['nombre'] ?? '')));
+            if ($n !== '') {
+                $nombres[] = $n;
+            }
+        }
+        if ($nombres === []) {
+            return '';
+        }
+        if (count($nombres) === 1) {
+            return $nombres[0];
+        }
+
+        $base = $nombres[0];
+        foreach ($nombres as $nombre) {
+            $max = min(strlen($base), strlen($nombre));
+            $i = 0;
+            while ($i < $max && strtoupper($base[$i]) === strtoupper($nombre[$i])) {
+                $i++;
+            }
+            $base = substr($base, 0, $i);
+        }
+
+        return trim(rtrim(trim($base), '-/'));
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public static function historialMovimientoDetalladoTorneo(
+        PDO $pdo,
+        int $entidadId,
+        int $torneoId,
+        int $clubIdFin,
+        int $limite = 400
+    ): array {
+        if ($entidadId <= 0 || $torneoId <= 0) {
+            return [];
+        }
+        $historialMov = [];
+        foreach (['afiliacion', 'carnet', 'traspaso', 'anualidad'] as $conceptoHist) {
+            $historialMov = array_merge(
+                $historialMov,
+                FinanzasAsociacionData::historialMovimientoPorConcepto($pdo, $entidadId, $conceptoHist, $torneoId, $limite)
+            );
+        }
+        $historialMov = array_merge(
+            $historialMov,
+            FinanzasAsociacionData::historialInscripcionesTorneoAsociacion($pdo, $torneoId, $entidadId, $clubIdFin, $limite)
+        );
+        usort($historialMov, static fn (array $a, array $b): int => strcmp($b['fecha'] ?? '', $a['fecha'] ?? ''));
+
+        return array_slice($historialMov, 0, $limite);
+    }
+
+    /**
+     * @param list<int> $torneoIds
+     * @return list<array<string, mixed>>
+     */
+    public static function historialMovimientoDetalladoTorneos(
+        PDO $pdo,
+        int $entidadId,
+        array $torneoIds,
+        int $clubIdFin,
+        int $limite = 400
+    ): array {
+        $torneoIds = array_values(array_unique(array_filter(array_map('intval', $torneoIds), static fn (int $id): bool => $id > 0)));
+        $historialMov = [];
+        foreach ($torneoIds as $tid) {
+            $historialMov = array_merge(
+                $historialMov,
+                self::historialMovimientoDetalladoTorneo($pdo, $entidadId, $tid, $clubIdFin, $limite)
+            );
+        }
+        usort($historialMov, static fn (array $a, array $b): int => strcmp($b['fecha'] ?? '', $a['fecha'] ?? ''));
+
+        return array_slice($historialMov, 0, $limite);
+    }
+
+    /** Torneo operativo del panel: torneo activo global o selección explícita (todas las asociaciones). */
+    public static function resolverTorneoPanelAsociacion(PDO $pdo, array $club, int $orgFvdId, int $preferido = 0): int
+    {
+        require_once __DIR__ . '/FvdMovimientoTorneoHelper.php';
+
+        $valido = static function (int $id) use ($pdo, $club, $orgFvdId): bool {
+            return $id > 0 && self::torneoVisibleParaClub($pdo, $id, $club, $orgFvdId);
+        };
+
+        if ($preferido > 0 && $valido($preferido)) {
+            return $preferido;
+        }
+
+        $activo = FvdMovimientoTorneoHelper::torneoActivoId($pdo);
+        if ($activo !== null && $activo > 0 && $valido($activo)) {
+            return $activo;
+        }
+
+        $lista = self::listarTorneosPeriodoLectivo($pdo, $orgFvdId, null, 50);
+        if ($lista !== []) {
+            return (int) ($lista[0]['id'] ?? 0);
+        }
+
+        return 0;
+    }
+
+    /** Evento nacional FVD (es_evento_masivo = 1). */
+    public static function torneoEsEventoNacional(PDO $pdo, int $torneoId): bool
+    {
+        if ($torneoId <= 0) {
+            return false;
+        }
+        $st = $pdo->prepare('SELECT COALESCE(es_evento_masivo, 0) AS em FROM tournaments WHERE id = ? LIMIT 1');
+        $st->execute([$torneoId]);
+
+        return (int) ($st->fetchColumn() ?: 0) === 1;
+    }
+
     public static function torneoVisibleParaClub(PDO $pdo, int $torneoId, array $club, int $orgFvdId): bool
     {
         if ($torneoId <= 0 || $orgFvdId <= 0) {
             return false;
         }
-        $stM = $pdo->prepare('SELECT COALESCE(es_evento_masivo, 0) AS em FROM tournaments WHERE id = ? LIMIT 1');
-        $stM->execute([$torneoId]);
-        $esMasivo = (int) ($stM->fetchColumn() ?: 0) > 0;
-        if ($esMasivo) {
-            [$whereSql, $params] = self::sqlWhereTorneosMasivosFvd($pdo, $orgFvdId);
-        } else {
-            $entidadId = (int) ($club['entidad'] ?? 0);
-            [$whereSql, $params] = self::sqlWhereTorneosVisibleClub($pdo, $orgFvdId, $entidadId);
-        }
+        [$whereSql, $params] = self::sqlWhereTorneosOrganizacionFvd($pdo, $orgFvdId, false);
         $st = $pdo->prepare('SELECT 1 FROM tournaments t WHERE t.id = ? AND ' . $whereSql . ' LIMIT 1');
         $st->execute(array_merge([$torneoId], $params));
 
@@ -380,6 +1240,108 @@ final class AsociacionAdminHelper
         }
 
         return Auth::clubOperativoAsociacion() !== null;
+    }
+
+    /**
+     * Marca del panel operativo: nombre y logo de la asociación activa.
+     * Delegado/admin club: su asociación. Admin general: asociación del contexto admin asoc (sesión).
+     *
+     * @return array{nombre: string, logo_url: ?string, inicial: string, club_id: int, entidad_id: int}|null
+     */
+    public static function brandingOperativo(PDO $pdo, ?int $userId = null, ?string $role = null): ?array
+    {
+        if (!class_exists('Auth', false) || !Auth::user()) {
+            return null;
+        }
+        $club = null;
+        if (Auth::isOperativoSoloAsociacion()) {
+            $uid = $userId ?? (int) (Auth::id() ?? 0);
+            $rol = $role ?? (string) (Auth::user()['role'] ?? '');
+            $club = self::clubOperativo($pdo, $uid, $rol);
+        } elseif (Auth::isAdminGeneral() && self::enContextoAdminAsoc()) {
+            $club = self::clubFilasOperativasPorId($pdo, self::adminAsocClubIdActivo());
+        }
+        if ($club === null || !is_array($club)) {
+            return null;
+        }
+
+        return self::brandingDesdeClubRow($club);
+    }
+
+    /**
+     * @param array<string, mixed> $club
+     * @return array{nombre: string, logo_url: ?string, inicial: string, club_id: int, entidad_id: int}
+     */
+    private static function brandingDesdeClubRow(array $club): array
+    {
+        $nombre = trim((string) ($club['nombre'] ?? ''));
+        if ($nombre === '') {
+            $nombre = trim((string) ($club['entidad_nombre'] ?? '')) ?: 'Asociación';
+        }
+        $logoUrl = null;
+        if (!empty($club['logo']) && class_exists('AppHelpers', false)) {
+            $logoUrl = AppHelpers::imageUrl((string) $club['logo']);
+        }
+        $inicial = $nombre !== ''
+            ? (function_exists('mb_substr')
+                ? mb_strtoupper(mb_substr($nombre, 0, 1, 'UTF-8'), 'UTF-8')
+                : strtoupper(substr($nombre, 0, 1)))
+            : '?';
+
+        return [
+            'nombre' => $nombre,
+            'logo_url' => $logoUrl,
+            'inicial' => $inicial,
+            'club_id' => (int) ($club['id'] ?? 0),
+            'entidad_id' => (int) ($club['entidad'] ?? 0),
+        ];
+    }
+
+    /**
+     * Club de referencia para reportes del panel de asociación.
+     * Operativo: solo su asociación (sin override por GET). Admin general: club_id GET opcional.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function clubReporteAsociacion(PDO $pdo): ?array
+    {
+        if (!class_exists('Auth', false) || !Auth::user()) {
+            return null;
+        }
+        if (Auth::isOperativoSoloAsociacion()) {
+            return self::clubOperativo($pdo, Auth::id(), (string) (Auth::user()['role'] ?? ''));
+        }
+        if (Auth::isAdminGeneral()) {
+            $clubIdGet = (int) ($_GET['club_id'] ?? $_POST['club_id'] ?? 0);
+            if ($clubIdGet <= 0) {
+                $clubIdGet = self::adminAsocClubIdActivo();
+            }
+
+            return $clubIdGet > 0 ? self::clubFilasOperativasPorId($pdo, $clubIdGet) : null;
+        }
+
+        return self::clubOperativo($pdo, Auth::id(), (string) (Auth::user()['role'] ?? ''));
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public static function resolverClubApiContexto(PDO $pdo, array $payload): ?array
+    {
+        if (!class_exists('Auth', false) || !Auth::user()) {
+            return null;
+        }
+        $clubContextId = (int) ($payload['club_context_id'] ?? $payload['club_id'] ?? 0);
+        if (Auth::isAdminGeneral()) {
+            if ($clubContextId <= 0) {
+                $clubContextId = self::adminAsocClubIdActivo();
+            }
+
+            return $clubContextId > 0 ? self::clubFilasOperativasPorId($pdo, $clubContextId) : null;
+        }
+        $club = self::clubOperativo($pdo, (int) Auth::id(), (string) (Auth::user()['role'] ?? ''));
+
+        return FvdAfiliacionAtletaService::resolverClubContexto($pdo, $club, $clubContextId);
     }
 
     /** Visibilidad de torneo para el panel de asociación (incluye eventos masivos FVD). */
@@ -542,9 +1504,79 @@ final class AsociacionAdminHelper
         ];
     }
 
-    public static function idClubForzadoInscripcion(PDO $pdo): ?int
+    /**
+     * Contexto de inscripción en sitio: solo panel operativo de asociación (club fijo).
+     * Admin general y gestión general de torneos no aplican límite (todas las asociaciones).
+     *
+     * @return array{club_id:int, entidad_id:int, club_nombre:string, entidad_nombre:string}|null
+     */
+    public static function contextoAsociacionActivaInscripcionSitio(
+        PDO $pdo,
+        ?int $userId = null,
+        ?string $role = null,
+        ?int $torneoId = null
+    ): ?array {
+        if (!class_exists('Auth', false) || !Auth::user()) {
+            return null;
+        }
+        if (Auth::isAdminGeneral()) {
+            if (self::enContextoAdminAsoc()) {
+                $club = self::clubOperativo($pdo, Auth::id(), (string) (Auth::user()['role'] ?? ''));
+                if ($club === null) {
+                    return null;
+                }
+
+                return [
+                    'club_id' => (int) ($club['id'] ?? 0),
+                    'entidad_id' => (int) ($club['entidad'] ?? 0),
+                    'club_nombre' => trim((string) ($club['nombre'] ?? '')),
+                    'entidad_nombre' => trim((string) ($club['entidad_nombre'] ?? '')),
+                ];
+            }
+
+            return null;
+        }
+        if (!Auth::isOperativoSoloAsociacion()) {
+            return null;
+        }
+
+        return self::contextoInscripcionOperativa($pdo, $userId, $role);
+    }
+
+    /**
+     * @return array{club_id:int, entidad_id:int, club_nombre:string, entidad_nombre:string}|null
+     */
+    public static function contextoAsociacionDesdeTorneo(PDO $pdo, int $torneoId): ?array
     {
-        $ctx = self::contextoInscripcionOperativa($pdo);
+        if ($torneoId <= 0) {
+            return null;
+        }
+        $st = $pdo->prepare('SELECT COALESCE(entidad, 0) AS entidad FROM tournaments WHERE id = ? LIMIT 1');
+        $st->execute([$torneoId]);
+        $entidad = (int) ($st->fetchColumn() ?: 0);
+        if ($entidad <= 0) {
+            return null;
+        }
+        $clubId = self::resolverClubIdDesdeEntidad($pdo, $entidad);
+        if ($clubId === null || $clubId <= 0) {
+            return null;
+        }
+        $clubRow = self::clubFilasOperativasPorId($pdo, $clubId);
+        if ($clubRow === null) {
+            return null;
+        }
+
+        return [
+            'club_id' => (int) ($clubRow['id'] ?? 0),
+            'entidad_id' => (int) ($clubRow['entidad'] ?? $entidad),
+            'club_nombre' => trim((string) ($clubRow['nombre'] ?? '')),
+            'entidad_nombre' => trim((string) ($clubRow['entidad_nombre'] ?? '')),
+        ];
+    }
+
+    public static function idClubForzadoInscripcion(PDO $pdo, ?int $torneoId = null): ?int
+    {
+        $ctx = self::contextoAsociacionActivaInscripcionSitio($pdo);
 
         return $ctx !== null && ($ctx['club_id'] ?? 0) > 0 ? (int) $ctx['club_id'] : null;
     }
@@ -710,7 +1742,7 @@ final class AsociacionAdminHelper
     /**
      * Club de referencia para búsqueda/inscripción en sitio (operativo forzado o selector del panel).
      */
-    public static function clubFiltroInscripcionSitio(PDO $pdo, ?int $clubIdPost = null): ?int
+    public static function clubFiltroInscripcionSitio(PDO $pdo, ?int $clubIdPost = null, ?int $torneoId = null): ?int
     {
         $forzado = self::idClubForzadoInscripcion($pdo);
         if ($forzado !== null) {
@@ -746,7 +1778,7 @@ final class AsociacionAdminHelper
      */
     public static function filtroSqlUsuariosAsociacion(PDO $pdo, string $alias = 'u'): array
     {
-        $ctx = self::contextoInscripcionOperativa($pdo);
+        $ctx = self::contextoAsociacionActivaInscripcionSitio($pdo);
         if ($ctx === null || ($ctx['club_id'] ?? 0) <= 0) {
             return ['', []];
         }

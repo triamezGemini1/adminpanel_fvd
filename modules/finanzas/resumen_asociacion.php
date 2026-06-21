@@ -32,11 +32,26 @@ $isAdminGeneral = Auth::isAdminGeneral();
 $uid = (int) ($user['id'] ?? 0);
 $role = (string) ($user['role'] ?? '');
 
+$modoAsociacionPanel = Auth::isOperativoSoloAsociacion()
+    || ($isAdminGeneral && AsociacionAdminHelper::enContextoAdminAsoc());
+
+if ($isAdminGeneral) {
+    AsociacionAdminHelper::syncAdminAsocClubContext($pdo);
+}
+
 $clubOperativo = AsociacionAdminHelper::clubOperativo($pdo, $uid, $role);
 $entidadForzada = 0;
 
 if ($isAdminGeneral) {
     $entidadForzada = (int) ($_GET['entidad_id'] ?? 0);
+} elseif (Auth::isOperativoSoloAsociacion()) {
+    $clubOperativo = AsociacionAdminHelper::clubReporteAsociacion($pdo);
+    if ($clubOperativo !== null) {
+        $entidadForzada = (int) ($clubOperativo['entidad'] ?? 0);
+        if ($entidadForzada <= 0) {
+            $entidadForzada = (int) ($clubOperativo['id'] ?? 0);
+        }
+    }
 } elseif ($clubOperativo !== null) {
     $entidadForzada = (int) ($clubOperativo['entidad'] ?? 0);
 } elseif ($role === 'admin_club' && (int) ($user['entidad'] ?? 0) > 0) {
@@ -46,6 +61,22 @@ if ($isAdminGeneral) {
     echo '<div class="alert alert-danger mb-0"><i class="fas fa-lock me-2"></i>'
         . 'No tiene permisos para ver finanzas por asociación. Se requiere administrador general (FVD), delegado de asociación o usuario admin de club con entidad asignada.'
         . '</div>';
+    return;
+}
+
+if ($modoAsociacionPanel && $entidadForzada <= 0) {
+    $clubCtx = AsociacionAdminHelper::clubReporteAsociacion($pdo) ?? $clubOperativo;
+    if ($clubCtx !== null) {
+        $clubOperativo = $clubCtx;
+        $entidadForzada = (int) ($clubCtx['entidad'] ?? 0);
+        if ($entidadForzada <= 0) {
+            $entidadForzada = (int) ($clubCtx['id'] ?? 0);
+        }
+    }
+}
+
+if (Auth::isOperativoSoloAsociacion() && $entidadForzada <= 0) {
+    echo '<div class="alert alert-warning mb-0">No se encontró la asociación activa de su usuario. Contacte al administrador FVD.</div>';
     return;
 }
 
@@ -83,7 +114,19 @@ $torneoIdFin = (int) ($_GET['torneo_id'] ?? 0);
 $modoEventoMasivo = !empty($_GET['evento_masivo']);
 $torneoNombreFin = '';
 
-if ($torneoIdFin <= 0 && !$isAdminGeneral) {
+if ($modoAsociacionPanel) {
+    $modoEventoMasivo = false;
+    $clubCtxPanel = AsociacionAdminHelper::clubReporteAsociacion($pdo) ?? $clubOperativo;
+    if ($clubCtxPanel !== null) {
+        $torneoPreferido = isset($_GET['torneo_id']) ? (int) $_GET['torneo_id'] : 0;
+        $torneoIdFin = AsociacionAdminHelper::resolverTorneoPanelAsociacion(
+            $pdo,
+            $clubCtxPanel,
+            $orgFvd,
+            $torneoPreferido
+        );
+    }
+} elseif ($torneoIdFin <= 0) {
     $torneoIdFin = (int) (FvdMovimientoTorneoHelper::torneoActivoId($pdo) ?? 0);
 }
 
@@ -92,7 +135,16 @@ if ($torneoIdFin > 0) {
     $stTor->execute([$torneoIdFin]);
     $torRow = $stTor->fetch(PDO::FETCH_ASSOC);
     if ($torRow) {
-        if ((int) ($torRow['es_evento_masivo'] ?? 0) > 0) {
+        if ($modoAsociacionPanel && (int) ($torRow['es_evento_masivo'] ?? 0) === 1) {
+            $clubCtxPanel = AsociacionAdminHelper::clubReporteAsociacion($pdo) ?? $clubOperativo;
+            if ($clubCtxPanel !== null) {
+                $torneoIdFin = AsociacionAdminHelper::resolverTorneoPanelAsociacion($pdo, $clubCtxPanel, $orgFvd, 0);
+                if ($torneoIdFin > 0) {
+                    $stTor->execute([$torneoIdFin]);
+                    $torRow = $stTor->fetch(PDO::FETCH_ASSOC) ?: $torRow;
+                }
+            }
+        } elseif ((int) ($torRow['es_evento_masivo'] ?? 0) === 1) {
             $modoEventoMasivo = true;
         }
         $torneoNombreFin = trim((string) ($torRow['nombre'] ?? ''));
@@ -102,10 +154,28 @@ if ($torneoIdFin > 0) {
     }
 }
 
+$resumenEntidadesTorneo = [];
+if ($isAdminGeneral && $entidadId <= 0 && $torneoIdFin > 0) {
+    try {
+        $resumenEntidadesTorneo = FinanzasAsociacionData::listarResumenEntidadesPorTorneo($pdo, $torneoIdFin);
+    } catch (Throwable $e) {
+        error_log('resumen_asociacion: listar entidades torneo: ' . $e->getMessage());
+        $resumenEntidadesTorneo = [];
+    }
+}
+
 $conceptoVer = trim((string) ($_GET['concepto'] ?? ''));
 $conceptosFin = [
     'afiliacion' => [
-        'titulo' => 'Afiliaciones y anualidades',
+        'titulo' => 'Afiliados',
+        'reporte' => 'asociacion/reportes/afiliaciones',
+        'reporte_label' => 'Reporte de afiliaciones',
+        'pago' => 'asociacion/afiliar_atleta',
+        'pago_label' => 'Afiliar atleta',
+        'border' => 'primary',
+    ],
+    'anualidad' => [
+        'titulo' => 'Anualidad',
         'reporte' => 'asociacion/reportes/afiliaciones',
         'reporte_label' => 'Reporte de afiliaciones',
         'pago' => 'asociacion/afiliar_atleta',
@@ -154,7 +224,7 @@ if (!isset($conceptosFin[$conceptoVer])) {
     $conceptoVer = '';
 }
 
-$urlFin = static function (array $extra = []) use ($isAdminGeneral, $entidadId, $torneoIdFin, $modoEventoMasivo): string {
+$urlFin = static function (array $extra = []) use ($isAdminGeneral, $entidadId, $torneoIdFin, $modoEventoMasivo, $modoAsociacionPanel): string {
     $q = $extra;
     if ($isAdminGeneral && $entidadId > 0 && !isset($q['entidad_id'])) {
         $q['entidad_id'] = $entidadId;
@@ -165,8 +235,11 @@ $urlFin = static function (array $extra = []) use ($isAdminGeneral, $entidadId, 
     if ($modoEventoMasivo && !isset($q['evento_masivo'])) {
         $q['evento_masivo'] = 1;
     }
+    if ($modoAsociacionPanel && !empty($_GET['detalle']) && !isset($q['detalle'])) {
+        $q['detalle'] = 1;
+    }
 
-    return AppHelpers::dashboard('finanzas/resumen_asociacion', $q);
+    return AppHelpers::dashboard('finanzas/resumen_asociacion', AsociacionAdminHelper::paramsAdminAsoc($q));
 };
 
 $urlModulo = static function (string $page, array $extra = []) use ($torneoIdFin): string {
@@ -175,7 +248,7 @@ $urlModulo = static function (string $page, array $extra = []) use ($torneoIdFin
         $q['torneo_id'] = $torneoIdFin;
     }
 
-    return AppHelpers::dashboard($page, $q);
+    return AppHelpers::dashboard($page, AsociacionAdminHelper::paramsAdminAsoc($q));
 };
 
 $fmtMoney = static function (float $n): string {
@@ -223,7 +296,14 @@ if ($entidadId > 0) {
         if ($conceptoVer !== '' && $conceptoVer !== 'inscripcion' && $conceptoVer !== 'pagos_torneo') {
             $historial = FinanzasAsociacionData::historialMovimientoPorConcepto($pdo, $entidadId, $conceptoVer, $filtroTorneoMov, 400);
         } elseif ($conceptoVer === 'inscripcion' && $torneoIdFin > 0) {
-            $historial = FinanzasAsociacionData::historialInscripcionesTorneoAsociacion($pdo, $torneoIdFin, $entidadId, $clubIdFin, 400);
+            $historial = FinanzasAsociacionData::historialInscripcionesTorneoAsociacion(
+                $pdo,
+                $torneoIdFin,
+                $entidadId,
+                $clubIdFin,
+                400,
+                $modoAsociacionPanel
+            );
         } elseif ($conceptoVer === 'pagos_torneo' && $torneoIdFin > 0) {
             $historial = $historialPagosTorneo;
         } elseif ($torneoIdFin > 0) {
@@ -240,24 +320,63 @@ if ($entidadId > 0) {
 }
 
 $urlForm = AppHelpers::url('index.php');
-$urlPanel = AppHelpers::dashboard('asociacion_panel', array_filter(['torneo_id' => $torneoIdFin ?: null]));
+$urlPanel = AsociacionAdminHelper::urlPanelAsociacion(array_filter(['torneo_id' => $torneoIdFin ?: null]));
 $urlInformes = $urlModulo('asociacion/informes');
+$urlConsultarTorneos = $modoAsociacionPanel
+    ? AppHelpers::dashboard('finanzas/consultar_torneos', AsociacionAdminHelper::paramsAdminAsoc([]))
+    : '';
+$tituloEstadoCuenta = $modoAsociacionPanel
+    ? ('Estado de cuenta torneo actual' . ($torneoNombreFin !== '' ? ' — ' . mb_strtoupper($torneoNombreFin, 'UTF-8') : ''))
+    : '';
+$mostrarDetalleMov = $modoAsociacionPanel && !empty($_GET['detalle']);
+$estadoCampeonatoPack = null;
+$historialMov = [];
+if ($modoAsociacionPanel && $entidadId > 0 && $torneoIdFin > 0) {
+    $variantesPanel = AsociacionAdminHelper::variantesEstadoCuentaDesdeDb($pdo, $torneoIdFin);
+    $estadoCampeonatoPack = FinanzasAsociacionData::estadoCuentaAgregadoVariantes(
+        $pdo,
+        $entidadId,
+        $variantesPanel,
+        $clubIdFin
+    );
+    if (!empty($estadoCampeonatoPack['es_campeonato']) && trim((string) ($estadoCampeonatoPack['label_campeonato'] ?? '')) !== '') {
+        $torneoNombreFin = trim((string) $estadoCampeonatoPack['label_campeonato']);
+        $tituloEstadoCuenta = 'Estado de cuenta torneo actual — ' . mb_strtoupper($torneoNombreFin, 'UTF-8');
+    }
+    if ($mostrarDetalleMov && !empty($estadoCampeonatoPack['torneo_ids'])) {
+        $historialMov = AsociacionAdminHelper::historialMovimientoDetalladoTorneos(
+            $pdo,
+            $entidadId,
+            $estadoCampeonatoPack['torneo_ids'],
+            $clubIdFin
+        );
+    }
+}
+$mostrarSelectorTorneos = $modoAsociacionPanel && !empty($_GET['otros_torneos']);
+$periodoLectivoPanel = $modoAsociacionPanel ? AsociacionAdminHelper::periodoLectivoUltimo() : [];
+$gruposTorneoPanel = [];
+if ($mostrarSelectorTorneos) {
+    $gruposTorneoPanel = AsociacionAdminHelper::agruparTorneosConsultaEstadoCuenta(
+        AsociacionAdminHelper::listarTorneosPeriodoLectivo($pdo, $orgFvd, null, 200)
+    );
+}
 ?>
 <div class="container-fluid py-3 fvd-finanzas-asoc-page">
     <nav aria-label="breadcrumb" class="mb-2">
         <ol class="breadcrumb mb-0 small">
             <li class="breadcrumb-item">
-                <a href="<?= htmlspecialchars($modoEventoMasivo && $torneoIdFin > 0 ? $urlPanel : AppHelpers::dashboard($isAdminGeneral ? 'home' : 'asociacion_panel')) ?>">Inicio</a>
+                <a href="<?= htmlspecialchars($modoAsociacionPanel ? $urlPanel : ($modoEventoMasivo && $torneoIdFin > 0 ? $urlPanel : (AsociacionAdminHelper::enContextoAdminAsoc() ? AppHelpers::dashboardAsociacionPanel() : AppHelpers::dashboard($isAdminGeneral ? 'home' : 'asociacion_panel')))) ?>">Inicio</a>
             </li>
             <?php if ($conceptoVer !== ''): ?>
                 <li class="breadcrumb-item"><a href="<?= htmlspecialchars($urlFin()) ?>">Finanzas</a></li>
                 <li class="breadcrumb-item active"><?= htmlspecialchars($conceptosFin[$conceptoVer]['titulo']) ?></li>
             <?php else: ?>
-                <li class="breadcrumb-item active">Finanzas por asociación</li>
+                <li class="breadcrumb-item active"><?= $modoAsociacionPanel ? 'Estado de cuenta torneo actual' : 'Finanzas por asociación' ?></li>
             <?php endif; ?>
         </ol>
     </nav>
 
+    <?php if (!$modoAsociacionPanel): ?>
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
         <div>
             <h1 class="h4 mb-1 fw-bold text-primary">
@@ -266,6 +385,8 @@ $urlInformes = $urlModulo('asociacion/informes');
                     <?= htmlspecialchars($conceptosFin[$conceptoVer]['titulo']) ?>
                 <?php elseif ($modoEventoMasivo): ?>
                     Estado de cuenta · evento masivo
+                <?php elseif ($isAdminGeneral && $entidadId <= 0): ?>
+                    Estado de cuentas · torneo activo
                 <?php else: ?>
                     Finanzas por asociación
                 <?php endif; ?>
@@ -286,26 +407,22 @@ $urlInformes = $urlModulo('asociacion/informes');
         </div>
         <div class="d-flex flex-wrap gap-2">
             <?php if ($torneoIdFin > 0): ?>
-                <a href="<?= htmlspecialchars($urlModulo('reportes_pago_usuarios', ['torneo_id' => $torneoIdFin])) ?>" class="btn btn-sm btn-success">
+                <a href="<?= htmlspecialchars($urlModulo('finanzas/gestionar_pago', ['torneo_id' => $torneoIdFin])) ?>" class="btn btn-sm btn-success">
                     <i class="fas fa-hand-holding-usd me-1"></i>Gestionar pagos
                 </a>
             <?php endif; ?>
             <a href="<?= htmlspecialchars($urlInformes) ?>" class="btn btn-sm btn-outline-primary">
                 <i class="fas fa-chart-bar me-1"></i>Informes FVD
             </a>
-            <?php if (!$isAdminGeneral): ?>
-                <a href="<?= htmlspecialchars($urlPanel) ?>" class="btn btn-sm btn-outline-secondary">
-                    <i class="fas fa-th-large me-1"></i>Panel
-                </a>
-            <?php endif; ?>
         </div>
     </div>
+    <?php endif; ?>
 
     <?php if ($alerta !== ''): ?>
         <div class="alert alert-warning"><?= htmlspecialchars($alerta) ?></div>
     <?php endif; ?>
 
-    <?php if ($isAdminGeneral): ?>
+    <?php if ($isAdminGeneral && !$modoAsociacionPanel): ?>
         <div class="card border-primary shadow-sm mb-3">
             <div class="card-header bg-primary text-white py-2">
                 <i class="fas fa-map-marked-alt me-2"></i>Asociación (entidad)
@@ -321,8 +438,8 @@ $urlInformes = $urlModulo('asociacion/informes');
                     <?php endif; ?>
                     <div class="col-md-8 col-lg-6">
                         <label for="entidad_id" class="form-label fw-semibold small mb-1">Seleccionar asociación</label>
-                        <select name="entidad_id" id="entidad_id" class="form-select form-select-sm" required onchange="this.form.submit()">
-                            <option value="">— Elija una entidad —</option>
+                        <select name="entidad_id" id="entidad_id" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="">— Todas (listado del torneo) —</option>
                             <?php foreach ($entidadesLista as $en): ?>
                                 <option value="<?= (int) $en['id'] ?>" <?= $entidadId === (int) $en['id'] ? 'selected' : '' ?>>
                                     <?= htmlspecialchars((string) ($en['nombre'] ?? ''), ENT_QUOTES, 'UTF-8') ?> (ID <?= (int) $en['id'] ?>)
@@ -339,17 +456,109 @@ $urlInformes = $urlModulo('asociacion/informes');
                 <?php endif; ?>
             </div>
         </div>
-    <?php elseif ($entidadNombre !== ''): ?>
+    <?php elseif ($entidadNombre !== '' && !$modoAsociacionPanel): ?>
         <div class="alert alert-info py-2 small mb-3">
             <i class="fas fa-shield-alt me-1"></i>
-            <strong><?= htmlspecialchars($entidadNombre) ?></strong> (entidad <?= (int) $entidadId ?>)
+            <?php if ($clubOperativo !== null && trim((string) ($clubOperativo['nombre'] ?? '')) !== ''): ?>
+                <strong><?= htmlspecialchars(trim((string) $clubOperativo['nombre'])) ?></strong>
+            <?php else: ?>
+                <strong><?= htmlspecialchars($entidadNombre) ?></strong>
+            <?php endif; ?>
+            <?php if ($entidadId > 0): ?>
+                <span class="text-muted">(entidad <?= (int) $entidadId ?>)</span>
+            <?php endif; ?>
         </div>
     <?php endif; ?>
 
     <?php if ($entidadId <= 0 && $isAdminGeneral): ?>
-        <div class="alert alert-secondary">Seleccione una asociación para cargar indicadores e historial.</div>
+        <?php if ($torneoIdFin <= 0): ?>
+            <div class="alert alert-warning mb-0">
+                <i class="fas fa-exclamation-triangle me-1"></i>
+                No hay un torneo activo. Indique <code>torneo_id</code> en la URL o defina un torneo no finalizado.
+            </div>
+        <?php elseif ($resumenEntidadesTorneo === []): ?>
+            <div class="alert alert-secondary mb-0">
+                No hay asociaciones con movimiento ni inscripciones en
+                <strong><?= htmlspecialchars($torneoNombreFin) ?></strong> (ID <?= (int) $torneoIdFin ?>).
+            </div>
+        <?php else: ?>
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-2 border-bottom">
+                    <strong><i class="fas fa-sitemap me-2 text-primary"></i>Asociaciones con actividad en el torneo</strong>
+                    <span class="badge bg-primary ms-2"><?= count($resumenEntidadesTorneo) ?></span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Asociación</th>
+                                <th class="text-end">Movimientos</th>
+                                <th class="text-end">Recaudado</th>
+                                <th class="text-end">Pendiente</th>
+                                <th class="text-end">Inscripciones</th>
+                                <th class="text-end">Total pendiente</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($resumenEntidadesTorneo as $re):
+                                $eidRow = (int) ($re['entidad_id'] ?? 0);
+                                $recaudadoTotal = (float) ($re['recaudado'] ?? 0) + (float) ($re['inscr_recaudado'] ?? 0);
+                                $pendienteTotal = (float) ($re['pendiente'] ?? 0) + (float) ($re['inscr_pendiente'] ?? 0);
+                                $urlDetalle = AppHelpers::dashboard('finanzas/resumen_asociacion', [
+                                    'entidad_id' => $eidRow,
+                                    'torneo_id' => $torneoIdFin,
+                                ]);
+                                $urlPago = AppHelpers::dashboard('finanzas/gestionar_pago', [
+                                    'entidad_id' => $eidRow,
+                                    'torneo_id' => $torneoIdFin,
+                                ]);
+                                ?>
+                                <tr>
+                                    <td>
+                                        <strong><?= htmlspecialchars((string) ($re['entidad_nombre'] ?? ''), ENT_QUOTES, 'UTF-8') ?></strong>
+                                        <span class="text-muted small">· ID <?= $eidRow ?></span>
+                                    </td>
+                                    <td class="text-end font-monospace"><?= number_format((int) ($re['movimientos'] ?? 0)) ?></td>
+                                    <td class="text-end font-monospace text-success"><?= $fmtMoney($recaudadoTotal) ?></td>
+                                    <td class="text-end font-monospace text-danger"><?= $fmtMoney((float) ($re['pendiente'] ?? 0)) ?></td>
+                                    <td class="text-end font-monospace"><?= number_format((int) ($re['inscripciones'] ?? 0)) ?></td>
+                                    <td class="text-end font-monospace fw-semibold"><?= $fmtMoney($pendienteTotal) ?></td>
+                                    <td class="text-end">
+                                        <a href="<?= htmlspecialchars($urlDetalle, ENT_QUOTES, 'UTF-8') ?>" class="btn btn-sm btn-outline-primary">
+                                            Ver detalle
+                                        </a>
+                                        <a href="<?= htmlspecialchars($urlPago, ENT_QUOTES, 'UTF-8') ?>" class="btn btn-sm btn-success">
+                                            Gestionar pago
+                                        </a>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <p class="small text-muted mt-3 mb-0">
+                <i class="fas fa-info-circle me-1"></i>
+                Listado de entidades con registros en <code>movimiento_torneo</code> o inscripciones en el torneo activo.
+                Use el selector superior o <strong>Ver detalle</strong> para el estado de cuenta de una asociación.
+            </p>
+        <?php endif; ?>
     <?php elseif ($entidadId <= 0): ?>
         <div class="alert alert-danger">Su usuario no tiene una entidad (asociación) asignada.</div>
+    <?php elseif ($modoAsociacionPanel): ?>
+        <?php if ($mostrarSelectorTorneos): ?>
+            <?php
+            $selectorPage = 'finanzas/resumen_asociacion';
+            $periodoLectivo = $periodoLectivoPanel;
+            $gruposTorneo = $gruposTorneoPanel;
+            $torneoIdSeleccionado = $torneoIdFin;
+            $selectorHiddenExtra = array_filter(['detalle' => $mostrarDetalleMov ? 1 : null]);
+            $selectorHint = 'Seleccione un torneo del periodo. Campeonato: total unificado con desglose por variante.';
+            require __DIR__ . '/_partial_selector_torneos_periodo.php';
+            ?>
+        <?php endif; ?>
+        <?php require __DIR__ . '/_vista_estado_cuenta_asoc.php'; ?>
     <?php else: ?>
 
         <?php if ($conceptoVer === ''): ?>
@@ -418,7 +627,7 @@ $urlInformes = $urlModulo('asociacion/informes');
                         </div>
                         <div class="d-flex flex-wrap gap-1">
                             <a href="<?= htmlspecialchars($urlFin(['concepto' => 'pagos_torneo'])) ?>" class="btn btn-outline-secondary btn-sm">Ver listado</a>
-                            <a href="<?= htmlspecialchars($urlModulo('reportes_pago_usuarios', ['torneo_id' => $torneoIdFin])) ?>" class="btn btn-success btn-sm">Gestionar pagos</a>
+                            <a href="<?= htmlspecialchars($urlModulo('finanzas/gestionar_pago', ['torneo_id' => $torneoIdFin])) ?>" class="btn btn-success btn-sm">Gestionar pagos</a>
                         </div>
                     </div>
                 </div>
@@ -439,6 +648,7 @@ $urlInformes = $urlModulo('asociacion/informes');
         </div>
         <?php endif; ?>
 
+        <?php if ($conceptoVer !== '' || !$modoAsociacionPanel): ?>
         <div class="card shadow-sm border-0">
             <div class="card-header bg-white border-bottom py-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <span class="fw-bold text-primary mb-0 small">
@@ -506,6 +716,7 @@ $urlInformes = $urlModulo('asociacion/informes');
                 </div>
             </div>
         </div>
+        <?php endif; ?>
 
     <?php endif; ?>
 </div>

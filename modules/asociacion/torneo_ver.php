@@ -19,7 +19,7 @@ $pdo = DB::pdo();
 $torneoId = (int) ($_GET['torneo_id'] ?? 0);
 $club = Auth::clubOperativoAsociacion();
 if ($torneoId <= 0 || !AsociacionAdminHelper::usuarioPuedeVerTorneo($pdo, $torneoId, $club)) {
-    header('Location: ' . AppHelpers::dashboard('asociacion_panel', ['error' => 'Torneo no válido']));
+    header('Location: ' . AsociacionAdminHelper::urlPanelAsociacion(['error' => 'Torneo no válido']));
     exit;
 }
 $st = $pdo->prepare('
@@ -32,7 +32,7 @@ $st = $pdo->prepare('
 $st->execute([$torneoId]);
 $torneo = $st->fetch(PDO::FETCH_ASSOC);
 if (!$torneo) {
-    header('Location: ' . AppHelpers::dashboard('asociacion_panel', ['error' => 'Torneo no encontrado']));
+    header('Location: ' . AsociacionAdminHelper::urlPanelAsociacion(['error' => 'Torneo no encontrado']));
     exit;
 }
 
@@ -40,7 +40,7 @@ $modalidades = [1 => 'Individual', 2 => 'Parejas', 3 => 'Equipos'];
 $clases = [1 => 'Torneo', 2 => 'Campeonato'];
 $modalidad = $modalidades[(int) ($torneo['modalidad'] ?? 1)] ?? '—';
 $clase = $clases[(int) ($torneo['clase'] ?? 1)] ?? '—';
-$urlPanel = AppHelpers::dashboard('asociacion_panel', ['torneo_id' => $torneoId]);
+$urlPanel = AsociacionAdminHelper::urlPanelAsociacion(['torneo_id' => $torneoId]);
 ?>
 <div class="container-fluid py-4">
     <nav aria-label="breadcrumb" class="mb-3">
@@ -58,7 +58,6 @@ $urlPanel = AppHelpers::dashboard('asociacion_panel', ['torneo_id' => $torneoId]
             <h1 class="h4 fw-bold mb-1"><?= htmlspecialchars((string) $torneo['nombre']) ?></h1>
             <p class="text-muted mb-0">ID <?= (int) $torneoId ?> · <?= htmlspecialchars($clase) ?> · <?= htmlspecialchars($modalidad) ?></p>
         </div>
-        <a href="<?= htmlspecialchars($urlPanel) ?>" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left me-1"></i>Volver al panel</a>
     </div>
     <div class="card shadow-sm border-0">
         <div class="card-body row g-3">

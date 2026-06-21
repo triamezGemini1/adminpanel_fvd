@@ -401,11 +401,48 @@ class AppHelpers {
      */
     public static function dashboard(string $page = 'home', array $params = []): string {
         if (self::integralUrlLoaded()) {
+            if (class_exists('AsociacionAdminHelper', false)
+                && AsociacionAdminHelper::enContextoAdminAsoc()
+                && AsociacionAdminHelper::paginaUsaContextoAdminAsoc($page)) {
+                $params = AsociacionAdminHelper::paramsAdminAsoc($params);
+            }
             return IntegralUrl::dashboardUrl($page, $params);
         }
 
+        if (class_exists('AsociacionAdminHelper', false)
+            && AsociacionAdminHelper::enContextoAdminAsoc()
+            && AsociacionAdminHelper::paginaUsaContextoAdminAsoc($page)) {
+            $params = AsociacionAdminHelper::paramsAdminAsoc($params);
+        }
         $params['page'] = $page;
         return self::url('index.php', $params);
+    }
+
+    /** Panel de la asociación activa (admin general en contexto admin asoc). */
+    public static function dashboardAsociacionPanel(array $params = []): string
+    {
+        if (!class_exists('AsociacionAdminHelper', false)) {
+            require_once __DIR__ . '/AsociacionAdminHelper.php';
+        }
+
+        return self::dashboard('asociacion_panel', AsociacionAdminHelper::paramsAdminAsoc($params));
+    }
+
+    /**
+     * Página de administración de campeonatos/torneos según modo institucional FVD.
+     */
+    public static function tournamentsAdminPage(array $params = []): string
+    {
+        if (!class_exists('FvdInstitutionalScope', false)) {
+            require_once __DIR__ . '/FvdInstitutionalScope.php';
+        }
+        if (FvdInstitutionalScope::isEnabled()
+            && class_exists('Auth', false)
+            && Auth::isAdminGeneral()) {
+            return self::dashboard('campeonatos', $params);
+        }
+
+        return self::dashboard('tournaments', $params);
     }
 
     /** URL segura a torneo_gestion (siempre vía public/index.php; evita enlaces rotos a modules/). */
@@ -422,13 +459,24 @@ class AppHelpers {
      */
     public static function urlPanelTorneoReturn(int $torneoId = 0, array $extra = []): string
     {
+        if (!class_exists('AsociacionAdminHelper', false)) {
+            require_once __DIR__ . '/AsociacionAdminHelper.php';
+        }
         if (class_exists('Auth') && Auth::isOperativoSoloAsociacion()) {
             $params = $extra;
             if ($torneoId > 0) {
                 $params['torneo_id'] = $torneoId;
             }
 
-            return self::dashboard('asociacion_panel', $params);
+            return self::dashboardAsociacionPanel($params);
+        }
+        if (class_exists('Auth') && Auth::isAdminGeneral() && AsociacionAdminHelper::enContextoAdminAsoc()) {
+            $params = $extra;
+            if ($torneoId > 0) {
+                $params['torneo_id'] = $torneoId;
+            }
+
+            return self::dashboardAsociacionPanel($params);
         }
 
         return self::torneoGestionUrl('panel', $torneoId, $extra);

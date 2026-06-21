@@ -12,6 +12,7 @@ require_once __DIR__ . '/../lib/InscritosPartiresulHelper.php';
 require_once __DIR__ . '/../lib/TournamentAdminHelper.php';
 require_once __DIR__ . '/../lib/TournamentPhaseHelper.php';
 require_once __DIR__ . '/../lib/TournamentAdminAccess.php';
+require_once __DIR__ . '/../lib/AsociacionAdminHelper.php';
 
 TournamentAdminAccess::requireTorneoPanelAccess();
 
@@ -29,12 +30,12 @@ if (!Auth::canAccessTournament($torneo_id)) {
     exit;
 }
 
-if (Auth::isOperativoSoloAsociacion()) {
-    require_once __DIR__ . '/../lib/AsociacionAdminHelper.php';
+if (Auth::isOperativoSoloAsociacion()
+    || (Auth::isAdminGeneral() && AsociacionAdminHelper::enContextoAdminAsoc())) {
     require_once __DIR__ . '/../lib/app_helpers.php';
     $accionTa = trim((string) ($_GET['action'] ?? ''));
     if (!AsociacionAdminHelper::accionTournamentAdminPermitida($accionTa)) {
-        header('Location: ' . AppHelpers::dashboard('asociacion_panel', [
+        header('Location: ' . AppHelpers::dashboardAsociacionPanel([
             'torneo_id' => $torneo_id,
             'error' => 'Solo puede emitir carnets / credenciales desde el panel de asociación.',
         ]));

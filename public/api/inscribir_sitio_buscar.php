@@ -39,9 +39,10 @@ if ($modo === 'disponibles') {
         exit;
     }
     $pdo = DB::pdo();
-    $clubId = null;
-    if ($clubPost > 0) {
-        $clubId = AsociacionAdminHelper::clubFiltroInscripcionSitio($pdo, $clubPost) ?? $clubPost;
+    $clubId = AsociacionAdminHelper::clubFiltroInscripcionSitio($pdo, $clubPost > 0 ? $clubPost : null, $torneoId);
+    if ($clubId === null || $clubId <= 0) {
+        echo json_encode(['success' => false, 'error' => 'Seleccione la asociación', 'code' => 'club_requerido']);
+        exit;
     }
     try {
         $out = InscribirSitioBusquedaService::listarDisponiblesPorClub($pdo, $torneoId, $clubId);
@@ -80,10 +81,7 @@ if (!Auth::canAccessTournament($torneoId)) {
 }
 
 $pdo = DB::pdo();
-$clubId = null;
-if ($clubPost > 0) {
-    $clubId = AsociacionAdminHelper::clubFiltroInscripcionSitio($pdo, $clubPost) ?? $clubPost;
-}
+$clubId = AsociacionAdminHelper::clubFiltroInscripcionSitio($pdo, $clubPost > 0 ? $clubPost : null, $torneoId);
 
 try {
     $out = InscribirSitioBusquedaService::buscar(

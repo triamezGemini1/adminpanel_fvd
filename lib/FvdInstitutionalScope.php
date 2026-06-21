@@ -17,6 +17,7 @@ final class FvdInstitutionalScope
     /** @var list<string> */
     private const CHAMPIONSHIP_PAGES = [
         'tournaments',
+        'campeonatos',
     ];
 
     /** Módulos operativos de torneo — bloqueados salvo flujos de asociación acotados. */
@@ -84,6 +85,9 @@ final class FvdInstitutionalScope
         }
         $role = (string) ($u['role'] ?? '');
         if ($role === 'admin_club') {
+            return true;
+        }
+        if ($role === 'admin_general' && AsociacionAdminHelper::enContextoAdminAsoc()) {
             return true;
         }
 

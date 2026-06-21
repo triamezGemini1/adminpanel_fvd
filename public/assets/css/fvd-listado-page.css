@@ -172,7 +172,194 @@ body.fvd-dashboard-compact.page-fvd-listado main.fvd-main-scroll {
   font-variant-numeric: tabular-nums;
 }
 
+/* Afiliados — reporte: escala base; filas de datos +25 %; badges compactos en una línea */
+.fvd-listado-page--afiliados-refined {
+  --fvd-afiliados-scale: 1.5;
+  --fvd-afiliados-report-row-scale: 1.25;
+  --fvd-afiliados-stats-ui-scale: 1.38;
+}
+
+.fvd-listado-page--afiliados-refined .fvd-afiliados-refined__title,
+.fvd-listado-page--afiliados-refined .fvd-afiliados-refined__subtitle,
+.fvd-listado-page--afiliados-refined .fvd-afiliados-refined__crumb,
+.fvd-listado-page--afiliados-refined .fvd-afiliados-refined__btn,
+.fvd-listado-page--afiliados-refined .fvd-afiliados-refined__filtros .btn,
+.fvd-listado-page--afiliados-refined .fvd-afiliados-refined__alert,
+.fvd-listado-page--afiliados-refined .fvd-afiliados-refined__empty,
+.fvd-listado-page--afiliados-refined .fvd-afiliados-refined__card-head {
+  font-size: calc(1em * var(--fvd-afiliados-scale));
+  font-weight: 700;
+}
+
+.fvd-listado-page--afiliados-refined .fvd-afiliados-refined__table {
+  font-size: calc(1em * var(--fvd-afiliados-scale));
+  font-weight: 700;
+}
+
+.fvd-listado-page--afiliados-refined .fvd-afiliados-refined__table tbody td {
+  font-size: calc(1em * var(--fvd-afiliados-report-row-scale));
+}
+
+.fvd-listado-page--afiliados-refined .fvd-listado-paginacion {
+  font-size: calc(0.85rem * var(--fvd-afiliados-scale));
+  font-weight: 700;
+}
+
+.fvd-listado-page--afiliados-refined .fvd-afiliados-stats {
+  font-size: calc(0.72rem * var(--fvd-afiliados-stats-ui-scale));
+  font-weight: 700;
+}
+
+.fvd-afiliados-stats {
+  background: var(--fvd-app-card-solid, #fff);
+  border-radius: 0.5rem;
+}
+
+.fvd-afiliados-stats-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: calc(0.35rem * var(--fvd-afiliados-stats-ui-scale, 1.38));
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.fvd-afiliados-stats-group {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(0.25rem * var(--fvd-afiliados-stats-ui-scale, 1.38));
+  padding: calc(0.3rem * var(--fvd-afiliados-stats-ui-scale, 1.38)) calc(0.35rem * var(--fvd-afiliados-stats-ui-scale, 1.38));
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  border-radius: 0.4rem;
+  background: rgba(248, 250, 252, 0.85);
+}
+
+.fvd-afiliados-stats-group__title {
+  font-size: calc(0.62rem * var(--fvd-afiliados-stats-ui-scale, 1.38));
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--fvd-app-ink, #0a3d47);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.fvd-afiliados-stats-group__badges {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: calc(0.18rem * var(--fvd-afiliados-stats-ui-scale, 1.38));
+  width: 100%;
+  min-width: 0;
+}
+
+.fvd-afiliados-stats-badge {
+  font-size: calc(0.62rem * var(--fvd-afiliados-stats-ui-scale, 1.38));
+  font-weight: 700;
+  padding: calc(0.18em * var(--fvd-afiliados-stats-ui-scale, 1.38)) calc(0.38em * var(--fvd-afiliados-stats-ui-scale, 1.38));
+  border-radius: 999px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.fvd-afiliados-stats-badge strong {
+  font-weight: 800;
+  margin-left: 0.2em;
+}
+
+.fvd-afiliados-stats-badge--total {
+  background: #dbeafe;
+  color: #1e3a8a;
+  border: 1px solid #93c5fd;
+}
+
+.fvd-afiliados-stats-badge--activos {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+
+.fvd-afiliados-stats-badge--inactivos {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+}
+
+.fvd-listado-page--afiliados-refined .fvd-afiliados-refined__table th,
+.fvd-listado-page--afiliados-refined .fvd-afiliados-refined__table td {
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.fvd-afiliados-refined__photo-cell {
+  width: 4.5rem;
+}
+
+.fvd-afiliados-refined__photo {
+  width: calc(2.75rem * var(--fvd-afiliados-scale, 1.5) * var(--fvd-afiliados-report-row-scale, 1.25));
+  height: calc(2.75rem * var(--fvd-afiliados-scale, 1.5) * var(--fvd-afiliados-report-row-scale, 1.25));
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(15, 23, 42, 0.12);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #f1f5f9;
+}
+
+.fvd-afiliados-refined__photo--placeholder {
+  color: #64748b;
+  font-size: calc(1.1rem * var(--fvd-afiliados-scale, 1.5) * var(--fvd-afiliados-report-row-scale, 1.25));
+}
+
+.fvd-afiliados-refined__numfvd {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fvd-afiliados-refined__email {
+  word-break: break-word;
+  max-width: 16rem;
+}
+
+.fvd-afiliados-refined__switch .form-check-input {
+  width: calc(2.6rem * var(--fvd-afiliados-scale, 1.5) * var(--fvd-afiliados-report-row-scale, 1.25));
+  height: calc(1.35rem * var(--fvd-afiliados-scale, 1.5) * var(--fvd-afiliados-report-row-scale, 1.25));
+  cursor: pointer;
+}
+
+.fvd-afiliados-refined__switch .form-check-input:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.fvd-listado-page--afiliados-refined .fvd-listado-paginacion {
+  font-weight: 700;
+}
+
+.fvd-afiliados-refined__actions {
+  white-space: nowrap;
+}
+
+.fvd-afiliados-refined__btn-edit {
+  font-weight: 700;
+  font-size: 0.85em;
+  padding: 0.2rem 0.45rem;
+}
+
 @media (max-width: 767.98px) {
+  .fvd-listado-page--afiliados-refined .fvd-afiliados-refined__email {
+    max-width: 10rem;
+  }
+}
+
+@media (max-width: 575.98px) {
   .fvd-clubes-toolbar {
     flex-direction: column;
     align-items: stretch;

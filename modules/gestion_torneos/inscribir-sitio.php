@@ -16,6 +16,7 @@ $usuarios_inscritos = $usuarios_inscritos ?? [];
 $inscripcion_operativo_asoc = !empty($inscripcion_operativo_asoc);
 $club_forzado_id = (int) ($club_forzado_id ?? 0);
 $club_forzado_nombre = (string) ($club_forzado_nombre ?? '');
+$ocultar_columna_asoc = $inscripcion_operativo_asoc && $club_forzado_id > 0;
 
 if (empty($torneo) || !is_array($torneo) || !isset($torneo['id'])) {
     echo '<div class="alert alert-danger">Error: No se encontró el torneo o no se pudieron cargar los datos. <a href="' . htmlspecialchars($base_url) . '">Volver a Gestión de Torneos</a>.</div>';
@@ -54,7 +55,11 @@ $buscar_api_url = class_exists('AppHelpers')
             </h1>
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb">
+                    <?php if ($inscripcion_operativo_asoc): ?>
+                    <li class="breadcrumb-item"><a href="<?php echo htmlspecialchars($url_panel_torneo); ?>">Panel asociación</a></li>
+                    <?php else: ?>
                     <li class="breadcrumb-item"><a href="<?php echo $base_url; ?>">Gestión de Torneos</a></li>
+                    <?php endif; ?>
                     <li class="breadcrumb-item"><a href="<?php echo htmlspecialchars($url_panel_torneo); ?>"><?php echo htmlspecialchars($torneo['nombre']); ?></a></li>
                     <li class="breadcrumb-item active">Inscribir en Sitio</li>
                 </ol>
@@ -80,7 +85,9 @@ $buscar_api_url = class_exists('AppHelpers')
             <h5 class="mb-0"><i class="fas fa-user-plus me-2"></i>Inscribir Jugador en Sitio</h5>
         </div>
         <div class="card-body px-2 px-md-3">
-            <p class="small text-muted mb-2">Busque por <strong>cédula</strong>, <strong>ID</strong> o <strong>nombre</strong> (mín. 3 caracteres). No hace falta elegir asociación antes: al encontrar al atleta se completa el selector y puede cambiarla al inscribir. Clic en <strong>Disponibles</strong> para inscribir.</p>
+            <p class="small text-muted mb-2"><?= $ocultar_columna_asoc
+                ? 'Busque por <strong>cédula</strong>, <strong>ID</strong> o <strong>nombre</strong> (mín. 3 caracteres). Solo se listan atletas de su asociación. Clic en <strong>Disponibles</strong> para inscribir.'
+                : 'Busque por <strong>cédula</strong>, <strong>ID</strong> o <strong>nombre</strong> (mín. 3 caracteres). No hace falta elegir asociación antes: al encontrar al atleta se completa el selector y puede cambiarla al inscribir. Clic en <strong>Disponibles</strong> para inscribir.' ?></p>
 
             <div class="insc-sitio-fila insc-sitio-una-linea mb-2" id="insc_sitio_linea_principal">
                 <div class="insc-sitio-campo insc-sitio-nac">
@@ -93,9 +100,11 @@ $buscar_api_url = class_exists('AppHelpers')
                 </div>
                 <div class="insc-sitio-campo insc-sitio-club">
                     <label class="form-label small mb-0">Asociación</label>
-                    <?php if ($inscripcion_operativo_asoc && $club_forzado_id > 0): ?>
+                    <?php if ($ocultar_columna_asoc): ?>
                         <input type="hidden" id="select_club_cedula" value="<?= $club_forzado_id ?>">
-                        <div class="form-control form-control-sm bg-light" readonly><?= htmlspecialchars($club_forzado_nombre) ?></div>
+                        <div class="form-control form-control-sm bg-light text-truncate" readonly title="<?= htmlspecialchars($club_forzado_nombre) ?>">
+                            <?= htmlspecialchars($club_forzado_id . ' — ' . $club_forzado_nombre) ?>
+                        </div>
                     <?php else: ?>
                     <select id="select_club_cedula" class="form-select form-select-sm" title="Se completa al buscar; puede cambiarla antes de inscribir">
                         <option value="">-- Asociación (al inscribir) --</option>
@@ -122,9 +131,11 @@ $buscar_api_url = class_exists('AppHelpers')
                         </div>
                         <div class="card-body p-2" style="max-height: 320px; overflow-y: auto;">
                             <div id="disponibles_loading" class="small text-muted py-2 d-none"><i class="fas fa-spinner fa-spin me-1"></i>Buscando…</div>
-                            <div id="disponibles_empty" class="small text-muted py-2">Seleccione una asociación o use el buscador. Aquí aparecen atletas no inscritos (incluye retirados).</div>
+                            <div id="disponibles_empty" class="small text-muted py-2"><?= $ocultar_columna_asoc
+                                ? 'Use el buscador o espere la carga de atletas de su asociación.'
+                                : 'Seleccione una asociación o use el buscador. Aquí aparecen atletas no inscritos (incluye retirados).' ?></div>
                             <table class="table table-sm table-hover mb-0 d-none" id="tabla_disponibles">
-                                <thead class="table-light"><tr><th>Nombre</th><th>ID</th><th>Cédula</th><th>Asoc.</th></tr></thead>
+                                <thead class="table-light"><tr><th>Nombre</th><th>ID</th><th>Cédula</th><?php if (!$ocultar_columna_asoc): ?><th>Asoc.</th><?php endif; ?></tr></thead>
                                 <tbody id="tbody_disponibles"></tbody>
                             </table>
                         </div>
@@ -138,7 +149,7 @@ $buscar_api_url = class_exists('AppHelpers')
                         </div>
                         <div class="card-body p-2" style="max-height: 320px; overflow-y: auto;">
                             <table class="table table-sm table-hover mb-0">
-                                <thead class="table-light"><tr><th>Nombre</th><th>ID</th><th>Asociación</th><th class="text-center">Estatus</th><th class="text-center">Retirar</th></tr></thead>
+                                <thead class="table-light"><tr><th>Nombre</th><th>ID</th><?php if (!$ocultar_columna_asoc): ?><th>Asociación</th><?php endif; ?><th class="text-center">Estatus</th><th class="text-center">Retirar</th></tr></thead>
                                 <tbody id="tbody_inscritos">
                                     <?php foreach ($usuarios_inscritos as $i):
                                         $nom = !empty($i['nombre']) ? $i['nombre'] : $i['username'];
@@ -154,19 +165,17 @@ $buscar_api_url = class_exists('AppHelpers')
                                             data-club-id="<?= $cidInsc ?>">
                                             <td><strong><?= htmlspecialchars($nom) ?></strong></td>
                                             <td><code><?= $i['id_usuario'] ?></code></td>
+                                            <?php if (!$ocultar_columna_asoc): ?>
                                             <td class="insc-club-cell">
-                                                <?php if ($inscripcion_operativo_asoc && $club_forzado_id > 0): ?>
-                                                    <?= htmlspecialchars($club_forzado_id . ' — ' . $club_forzado_nombre) ?>
-                                                <?php else: ?>
-                                                    <select class="form-select form-select-sm club-change-select" data-user-id="<?= (int) $i['id_usuario'] ?>" title="Cambiar asociación"<?= $esConfInsc ? ' disabled' : '' ?>>
-                                                        <?php foreach ($clubes_disponibles ?? [] as $c):
-                                                            $cidOpt = (int) $c['id'];
-                                                        ?>
-                                                            <option value="<?= $cidOpt ?>"<?= $cidInsc === $cidOpt ? ' selected' : '' ?>><?= $cidOpt ?> — <?= htmlspecialchars($c['nombre']) ?></option>
-                                                        <?php endforeach; ?>
-                                                    </select>
-                                                <?php endif; ?>
+                                                <select class="form-select form-select-sm club-change-select" data-user-id="<?= (int) $i['id_usuario'] ?>" title="Cambiar asociación"<?= $esConfInsc ? ' disabled' : '' ?>>
+                                                    <?php foreach ($clubes_disponibles ?? [] as $c):
+                                                        $cidOpt = (int) $c['id'];
+                                                    ?>
+                                                        <option value="<?= $cidOpt ?>"<?= $cidInsc === $cidOpt ? ' selected' : '' ?>><?= $cidOpt ?> — <?= htmlspecialchars($c['nombre']) ?></option>
+                                                    <?php endforeach; ?>
+                                                </select>
                                             </td>
+                                            <?php endif; ?>
                                             <td class="text-center">
                                                 <span class="badge <?= $esConfInsc ? 'bg-success' : 'bg-warning text-dark' ?>">
                                                     <?= $esConfInsc ? 'Confirmado' : 'Pagar' ?>
@@ -200,7 +209,8 @@ $buscar_api_url = class_exists('AppHelpers')
     var BASE_PUBLIC = <?= json_encode($base_public_abs ? $base_public_abs . '/' : '') ?>;
     var TORNEOS_ID = <?= (int)$torneo['id'] ?>;
     var CLUB_FORZADO_ID = <?= $club_forzado_id > 0 ? (int)$club_forzado_id : 'null' ?>;
-    var PERMITE_CAMBIAR_CLUB = <?= $inscripcion_operativo_asoc ? 'false' : 'true' ?>;
+    var PERMITE_CAMBIAR_CLUB = <?= $ocultar_columna_asoc ? 'false' : 'true' ?>;
+    var OCULTAR_COLUMNA_ASOC = <?= $ocultar_columna_asoc ? 'true' : 'false' ?>;
     var CLUBES_LIST = <?= json_encode(array_values(array_map(static function ($c) {
         return ['id' => (int) ($c['id'] ?? 0), 'nombre' => (string) ($c['nombre'] ?? '')];
     }, $clubes_disponibles ?? [])), JSON_UNESCAPED_UNICODE) ?>;
@@ -281,6 +291,16 @@ $buscar_api_url = class_exists('AppHelpers')
         }
         if (tabla) tabla.classList.toggle('d-none', estado !== 'ok');
     }
+    function filaDisponibleHtml(it) {
+        var html = '<td><strong>' + escHtml(it.nombre) + '</strong></td>'
+            + '<td><code>' + escHtml(it.id) + '</code></td>'
+            + '<td>' + escHtml(it.cedula || '—') + '</td>';
+        if (!OCULTAR_COLUMNA_ASOC) {
+            var asocTxt = it.club_id ? (it.club_id + (it.club_nombre ? ' — ' + it.club_nombre : '')) : '—';
+            html += '<td class="small">' + escHtml(asocTxt) + '</td>';
+        }
+        return html;
+    }
     function agregarFilaDisponible(it) {
         if (!tbodyDisp || !it || !it.id) return;
         var existente = tbodyDisp.querySelector('tr[data-id="' + String(it.id) + '"]');
@@ -292,13 +312,9 @@ $buscar_api_url = class_exists('AppHelpers')
         tr.dataset.id = String(it.id);
         tr.dataset.nombre = it.nombre || '';
         tr.dataset.cedula = it.cedula || '';
-        tr.dataset.clubId = String(it.club_id || '');
+        tr.dataset.clubId = String(it.club_id || CLUB_FORZADO_ID || '');
         tr.dataset.clubNombre = String(it.club_nombre || '');
-        var asocTxt = it.club_id ? (it.club_id + (it.club_nombre ? ' — ' + it.club_nombre : '')) : '—';
-        tr.innerHTML = '<td><strong>' + escHtml(it.nombre) + '</strong></td>'
-            + '<td><code>' + escHtml(it.id) + '</code></td>'
-            + '<td>' + escHtml(it.cedula || '—') + '</td>'
-            + '<td class="small">' + escHtml(asocTxt) + '</td>';
+        tr.innerHTML = filaDisponibleHtml(it);
         tbodyDisp.appendChild(tr);
         setDisponiblesUi('ok');
         updateCounters();
@@ -314,13 +330,9 @@ $buscar_api_url = class_exists('AppHelpers')
             tr.dataset.id = String(it.id);
             tr.dataset.nombre = it.nombre || '';
             tr.dataset.cedula = it.cedula || '';
-            tr.dataset.clubId = String(it.club_id || '');
+            tr.dataset.clubId = String(it.club_id || CLUB_FORZADO_ID || '');
             tr.dataset.clubNombre = String(it.club_nombre || '');
-            var asocTxt = it.club_id ? (it.club_id + (it.club_nombre ? ' — ' + it.club_nombre : '')) : '—';
-            tr.innerHTML = '<td><strong>' + escHtml(it.nombre) + '</strong></td>'
-                + '<td><code>' + escHtml(it.id) + '</code></td>'
-                + '<td>' + escHtml(it.cedula || '—') + '</td>'
-                + '<td class="small">' + escHtml(asocTxt) + '</td>';
+            tr.innerHTML = filaDisponibleHtml(it);
             tbodyDisp.appendChild(tr);
         });
     }
@@ -358,12 +370,12 @@ $buscar_api_url = class_exists('AppHelpers')
         if ($('input_cedula')) $('input_cedula').value = '';
         if ($('select_nacionalidad_cedula')) $('select_nacionalidad_cedula').value = 'V';
         msgHide();
-        limpiarDisponibles('Seleccione una asociación o use el buscador.');
+        limpiarDisponibles(OCULTAR_COLUMNA_ASOC ? 'Use el buscador superior.' : 'Seleccione una asociación o use el buscador.');
     }
 
     function cargarDisponiblesPorClub() {
         var clubOpt = clubSeleccionPanel();
-        if (!clubOpt) {
+        if (!clubOpt && !CLUB_FORZADO_ID) {
             limpiarDisponibles('Seleccione una asociación para ver atletas disponibles.');
             return;
         }
@@ -417,7 +429,11 @@ $buscar_api_url = class_exists('AppHelpers')
         setDisponiblesUi('loading');
 
         var qs = 'torneo_id=' + TORNEOS_ID + '&nacionalidad=' + encodeURIComponent(nac) + '&busqueda=' + encodeURIComponent(raw);
-        if (clubOpt && panelClubManual) qs += '&id_club=' + encodeURIComponent(clubOpt);
+        if (CLUB_FORZADO_ID) {
+            qs += '&id_club=' + encodeURIComponent(String(CLUB_FORZADO_ID));
+        } else if (clubOpt && panelClubManual) {
+            qs += '&id_club=' + encodeURIComponent(clubOpt);
+        }
         fetchJson(BUSCAR_API + '?' + qs)
             .then(function(data) {
                 isSearching = false;
@@ -442,7 +458,7 @@ $buscar_api_url = class_exists('AppHelpers')
                 }
                 renderDisponibles(data.items);
                 setDisponiblesUi('ok');
-                msg((data.mensaje || 'Seleccione un atleta en la lista para inscribir.') + ' Puede cambiar la asociación en el selector si lo solicita el interesado.', 'success');
+                msg((data.mensaje || 'Seleccione un atleta en la lista para inscribir.') + (OCULTAR_COLUMNA_ASOC ? '' : ' Puede cambiar la asociación en el selector si lo solicita el interesado.'), 'success');
                 updateCounters();
             })
             .catch(function() {
@@ -481,8 +497,10 @@ $buscar_api_url = class_exists('AppHelpers')
         tr.dataset.confirmado = '0';
         tr.dataset.nombre = nombre;
         tr.dataset.cedula = cedula || '';
-        tr.dataset.clubId = clubId || '';
-        tr.innerHTML = '<td><strong>' + escHtml(nombre || '') + '</strong></td><td><code>' + id + '</code></td><td class="insc-club-cell">' + clubSelectHtml(clubId, id) + '</td><td class="text-center"><span class="badge bg-warning text-dark">Pagar</span></td><td class="text-center">' + inscSitioRetirarBtnHtml(id, false) + '</td>';
+        tr.dataset.clubId = clubId || String(CLUB_FORZADO_ID || '');
+        var clubCell = OCULTAR_COLUMNA_ASOC ? '' : ('<td class="insc-club-cell">' + clubSelectHtml(clubId, id) + '</td>');
+        tr.innerHTML = '<td><strong>' + escHtml(nombre || '') + '</strong></td><td><code>' + id + '</code></td>' + clubCell
+            + '<td class="text-center"><span class="badge bg-warning text-dark">Pagar</span></td><td class="text-center">' + inscSitioRetirarBtnHtml(id, false) + '</td>';
         tbodyInsc.appendChild(tr);
     }
 
@@ -645,7 +663,7 @@ $buscar_api_url = class_exists('AppHelpers')
             tbodyDisp.addEventListener('click', function(e) {
                 var row = e.target.closest('tr[data-id]');
                 if (row && row.dataset.id) {
-                    if (row.dataset.clubId && !panelClubManual) {
+                    if (!OCULTAR_COLUMNA_ASOC && row.dataset.clubId && !panelClubManual) {
                         setClubSeleccionado(row.dataset.clubId, row.dataset.clubNombre || '');
                     }
                     inscribirJugador(parseInt(row.dataset.id, 10), row.dataset.nombre, row.dataset.cedula || '', clubIdInscripcion(row.dataset.clubId || ''), row);

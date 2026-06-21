@@ -24,7 +24,7 @@ final class FvdDelegadoMovimientoService
         int $clubId,
         bool $aprobadoPorAdmin = false
     ): int {
-        self::assertClubAtleta($pdo, $userId, $clubId);
+        self::assertAtletaAlcanceAsociacion($pdo, $userId, $clubId);
         FvdMovimientoTorneoHelper::assertTorneoEditable($pdo, $torneoId);
         $u = self::filaUsuario($pdo, $userId);
         $cedula = FvdMovimientoTorneoHelper::normalizarCedula((string) ($u['cedula'] ?? ''));
@@ -66,7 +66,7 @@ final class FvdDelegadoMovimientoService
 
     public static function solicitarCarnet(PDO $pdo, int $userId, int $torneoId, int $clubId): int
     {
-        self::assertClubAtleta($pdo, $userId, $clubId);
+        self::assertAtletaAlcanceAsociacion($pdo, $userId, $clubId);
         FvdMovimientoTorneoHelper::assertTorneoEditable($pdo, $torneoId);
         $u = self::filaUsuario($pdo, $userId);
         $stUsr = (int) ($u['status'] ?? 0);
@@ -116,7 +116,7 @@ final class FvdDelegadoMovimientoService
         if (!$st->fetchColumn()) {
             throw new InvalidArgumentException('La asociación destino no existe.');
         }
-        self::assertClubAtleta($pdo, $userId, $clubOrigenId);
+        self::assertAtletaAlcanceAsociacion($pdo, $userId, $clubOrigenId);
         FvdMovimientoTorneoHelper::assertTorneoEditable($pdo, $torneoId);
         $u = self::filaUsuario($pdo, $userId);
         $stUsr = (int) ($u['status'] ?? 0);
@@ -157,6 +157,53 @@ final class FvdDelegadoMovimientoService
             'traspaso' => 1,
             'grupo_nombre' => $grupo,
         ]);
+    }
+
+    /**
+     * Revierte traspaso o carnet pendiente desde el panel de columnas (botón Quitar).
+     */
+    public static function revertirMovimientoPanel(
+        PDO $pdo,
+        int $userId,
+        int $torneoId,
+        int $clubId,
+        string $modo
+    ): void {
+        if (!in_array($modo, ['traspaso', 'carnet'], true)) {
+            throw new InvalidArgumentException('Modo de reversión inválido.');
+        }
+        FvdMovimientoTorneoHelper::assertTorneoEditable($pdo, $torneoId);
+        $ex = self::movimientoExistente($pdo, $userId, $torneoId);
+        if ($ex === null) {
+            throw new InvalidArgumentException('No se encontró el movimiento a revertir.');
+        }
+        $movId = (int) ($ex['id'] ?? 0);
+        if ($movId < 1) {
+            throw new InvalidArgumentException('No se encontró el movimiento a revertir.');
+        }
+
+        if ($modo === 'traspaso') {
+            if ((int) ($ex['traspaso'] ?? 0) < 1) {
+                throw new InvalidArgumentException('No hay traspaso pendiente para revertir.');
+            }
+            $st = $pdo->prepare(
+                'UPDATE movimiento_torneo SET traspaso = 0, grupo_nombre = NULL WHERE id = ? LIMIT 1'
+            );
+            $st->execute([$movId]);
+        } else {
+            if ((int) ($ex['carnet'] ?? 0) < 1 || (int) ($ex['traspaso'] ?? 0) === 1) {
+                throw new InvalidArgumentException('No hay carnet pendiente para revertir.');
+            }
+            $st = $pdo->prepare(
+                'UPDATE movimiento_torneo SET carnet = 0 WHERE id = ? LIMIT 1'
+            );
+            $st->execute([$movId]);
+        }
+
+        if ($st->rowCount() < 1) {
+            throw new InvalidArgumentException('No se encontró el movimiento a revertir.');
+        }
+        unset($clubId);
     }
 
     public static function insertarTridenteAdmin(
@@ -295,7 +342,7 @@ final class FvdDelegadoMovimientoService
      */
     private static function filaUsuario(PDO $pdo, int $userId): array
     {
-        $st = $pdo->prepare('SELECT id, cedula, numfvd, sexo, status, club_id FROM usuarios WHERE id = ? LIMIT 1');
+        $st = $pdo->prepare('SELECT id, cedula, numfvd, sexo, status, club_id, entidad FROM usuarios WHERE id = ? LIMIT 1');
         $st->execute([$userId]);
         $row = $st->fetch(PDO::FETCH_ASSOC);
         if (!$row) {
@@ -303,6 +350,27 @@ final class FvdDelegadoMovimientoService
         }
 
         return $row;
+    }
+
+    private static function assertAtletaAlcanceAsociacion(PDO $pdo, int $userId, int $clubId): void
+    {
+        $st = $pdo->prepare('
+            SELECT c.*, e.nombre AS entidad_nombre
+            FROM clubes c
+            LEFT JOIN entidad e ON e.id = c.entidad
+            WHERE c.id = ? AND c.estatus = 1
+            LIMIT 1
+        ');
+        $st->execute([$clubId]);
+        $club = $st->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($club) || $club === []) {
+            throw new InvalidArgumentException('Asociación no encontrada.');
+        }
+        $u = self::filaUsuario($pdo, $userId);
+        if (FvdAfiliacionAtletaService::usuarioPerteneceAClubOperativo($u, $club)) {
+            return;
+        }
+        self::assertClubAtleta($pdo, $userId, $clubId);
     }
 
     private static function assertClubAtleta(PDO $pdo, int $userId, int $clubId): void

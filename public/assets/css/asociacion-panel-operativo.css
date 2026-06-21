@@ -179,3 +179,162 @@
     padding: 0.6rem 0.85rem;
   }
 }
+
+/* Admin general — panel + columna asociaciones (12%) */
+.asoc-admin-gral-shell {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  width: 100%;
+  min-height: 70vh;
+  background: #eef1f6;
+}
+
+.asoc-admin-gral-shell__main {
+  flex: 1 1 88%;
+  min-width: 0;
+  order: 1;
+}
+
+.asoc-admin-gral-shell__rail {
+  flex: 0 0 12%;
+  width: 12%;
+  max-width: 12vw;
+  min-width: 88px;
+  order: 2;
+  background: #2183f1;
+  color: #000;
+  font-weight: 700;
+  border-left: 1px solid rgba(0, 0, 0, 0.12);
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 4rem);
+  position: sticky;
+  top: 0;
+}
+
+.asoc-admin-gral-rail__head {
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.15);
+  text-align: center;
+}
+
+.asoc-admin-gral-rail__title {
+  display: block;
+  font-size: 0.728rem;
+  font-weight: 800;
+  color: #000;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.asoc-admin-gral-rail__nav {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0.15rem 0;
+}
+
+.asoc-admin-gral-rail__empty {
+  font-size: 0.784rem;
+  font-weight: 700;
+  color: #000;
+  padding: 0.45rem 0.5rem;
+  margin: 0;
+  text-align: center;
+}
+
+.asoc-admin-gral-rail__list {
+  padding: 0;
+}
+
+.asoc-admin-gral-rail__link {
+  display: block;
+  padding: 0.35rem 0.5rem;
+  color: #000;
+  text-decoration: none;
+  font-size: 0.806rem;
+  font-weight: 700;
+  line-height: 1.2;
+  border-left: 3px solid transparent;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.asoc-admin-gral-rail__link:hover {
+  background: rgba(0, 0, 0, 0.08);
+  color: #000;
+}
+
+.asoc-admin-gral-rail__link.is-active {
+  background: rgba(0, 0, 0, 0.12);
+  border-left-color: #000;
+  color: #000;
+}
+
+.asoc-admin-gral-rail__label {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  color: #000;
+  text-transform: uppercase;
+  font-size: 0.762rem;
+}
+
+.page-admin-asoc-panel .fvd-page-body {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+@media (max-width: 767.98px) {
+  .asoc-admin-gral-shell {
+    flex-direction: column;
+  }
+
+  .asoc-admin-gral-shell__main {
+    order: 2;
+    flex: 1 1 auto;
+  }
+
+  .asoc-admin-gral-shell__rail {
+    order: 1;
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: none;
+    max-height: 10rem;
+    border-left: none;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.15);
+  }
+
+  .asoc-admin-gral-rail__nav {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .asoc-admin-gral-rail__list {
+    display: flex;
+    flex-direction: row;
+    gap: 0;
+    width: max-content;
+    min-width: 100%;
+  }
+
+  .asoc-admin-gral-rail__list li {
+    flex: 0 0 auto;
+    min-width: 9rem;
+  }
+
+  .asoc-admin-gral-rail__link {
+    border-left: none;
+    border-bottom: 3px solid transparent;
+    white-space: nowrap;
+  }
+
+  .asoc-admin-gral-rail__link.is-active {
+    border-left: none;
+    border-bottom-color: #000;
+  }
+}
+

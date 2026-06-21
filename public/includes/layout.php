@@ -26,8 +26,8 @@ $layout_operativo_asoc = Auth::isOperativoSoloAsociacion()
     || ($layout_institutional_only && ($user['role'] ?? '') === 'admin_club');
 $layout_hide_sidebar = true;
 $layout_on_asoc_panel = ($current_page ?? '') === 'asociacion_panel';
-$layout_show_top_nav = ! $layout_on_asoc_panel && ! $layout_operativo_asoc;
-$layout_show_page_search = true;
+$layout_show_top_nav = false;
+$layout_show_page_search = false;
 $layout_nav_action = trim((string) ($_GET['action'] ?? ''));
 require_once __DIR__ . '/../../lib/ReportReturnNavigation.php';
 ReportReturnNavigation::updateSessionFromRequest($current_page, $layout_nav_action);
@@ -109,10 +109,29 @@ try {
     require_once __DIR__ . '/../../lib/AsociacionAdminHelper.php';
     $show_link_panel_asociacion = ! $layout_torneos_solo
         && FvdConfig::adminModuleEnabled()
-        && (Auth::isOperativoSoloAsociacion() || AsociacionAdminHelper::usuarioEsDelegadoAsociacion(DB::pdo(), (int) ($user['id'] ?? 0)))
+        && (
+            ($user['role'] ?? '') === 'admin_general'
+            || Auth::isOperativoSoloAsociacion()
+            || AsociacionAdminHelper::usuarioEsDelegadoAsociacion(DB::pdo(), (int) ($user['id'] ?? 0))
+        )
         && ($current_page ?? '') !== 'asociacion_panel';
+    $layout_en_flujo_asoc_panel = Auth::isOperativoSoloAsociacion()
+        || (Auth::isAdminGeneral() && AsociacionAdminHelper::enContextoAdminAsoc());
+    $layout_show_panel_control_asoc = !empty($layout_operativo_asoc)
+        || ($layout_en_flujo_asoc_panel && AsociacionAdminHelper::paginaUsaContextoAdminAsoc($current_page));
+    if ($layout_show_panel_control_asoc) {
+        $show_link_panel_asociacion = false;
+    }
 } catch (Throwable $e) {
     $show_link_panel_asociacion = false;
+    $layout_en_flujo_asoc_panel = Auth::isOperativoSoloAsociacion();
+    $layout_show_panel_control_asoc = !empty($layout_operativo_asoc);
+}
+if (!isset($layout_en_flujo_asoc_panel)) {
+    $layout_en_flujo_asoc_panel = Auth::isOperativoSoloAsociacion();
+}
+if (!isset($layout_show_panel_control_asoc)) {
+    $layout_show_panel_control_asoc = !empty($layout_operativo_asoc);
 }
 
 $url_mi_organizacion_topbar = null;
@@ -190,6 +209,27 @@ if ($layout_mi_org_club_detail) {
     }
 }
 
+$layout_asoc_branding = null;
+$layout_mostrar_branding_asoc = !empty($layout_operativo_asoc)
+    || (!empty($layout_en_flujo_asoc_panel) && Auth::isAdminGeneral());
+if ($layout_mostrar_branding_asoc) {
+    try {
+        $layout_asoc_branding = AsociacionAdminHelper::brandingOperativo(
+            DB::pdo(),
+            (int) ($user['id'] ?? 0),
+            (string) ($user['role'] ?? '')
+        );
+    } catch (Throwable $e) {
+        $layout_asoc_branding = null;
+    }
+}
+$url_panel_asoc_topbar = $dashboard_href('asociacion_panel');
+$url_panel_admin_gral_topbar = $dashboard_href('home');
+if (Auth::isAdminGeneral() && AsociacionAdminHelper::enContextoAdminAsoc()) {
+    $url_panel_asoc_topbar = AsociacionAdminHelper::urlPanelAsociacion();
+    $url_panel_admin_gral_topbar = AsociacionAdminHelper::urlPanelAdminGeneral();
+}
+
 $fvd_nombre_layout = FvdBranding::nombre();
 $header_title = 'Dashboard - ' . htmlspecialchars($fvd_nombre_layout);
 $modo_prueba_activo = ($role_original_layout === 'admin_general' && $role_activo_layout !== 'admin_general');
@@ -234,7 +274,7 @@ $modo_prueba_badge_class = $role_badge_class[$role_activo_layout] ?? 'bg-warning
   <link rel="stylesheet" href="<?= $layout_asset_href('assets/css/fvd-app-page.css') ?>">
   <link rel="stylesheet" href="<?= $layout_asset_href('assets/css/fvd-top-nav.css') ?>">
   <link rel="stylesheet" href="<?= $layout_asset_href('assets/css/fvd-page-chrome.css') ?>">
-  <?php if (($current_page ?? '') === 'home'): ?>
+  <?php if (in_array($current_page ?? '', ['home', 'campeonatos'], true)): ?>
   <link rel="stylesheet" href="<?= $layout_asset_href('assets/css/fvd-dashboard-home-page.css') ?>">
   <?php endif; ?>
   <?php if (($current_page ?? '') === 'organizaciones' && (int) ($_GET['id'] ?? 0) > 0 && empty($_GET['club_id'])): ?>
@@ -338,20 +378,33 @@ if (!empty($layout_mi_org_club_detail)) {
 if ($current_page === 'mi_organizacion') {
     $body_page_extra .= ' page-mi-organizacion';
 }
+if (($current_page ?? '') === 'asociacion_panel' && ($user['role'] ?? '') === 'admin_general') {
+    $body_page_extra .= ' page-admin-asoc-panel';
+}
 if ($layout_es_listado_fvd ?? false) {
     $body_page_extra .= ' page-fvd-listado';
 }
 if ($layout_fvd_app_shell) {
     $body_page_extra .= ' page-fvd-app-shell';
 }
+if (!empty($layout_operativo_asoc)) {
+    $body_page_extra .= ' page-asoc-operativo';
+}
 if (($current_page ?? '') === 'fvd_guia_ui') {
     $body_page_extra .= ' page-fvd-guia-ui';
 }
 $layout_skip_volver = ($current_page ?? '') === 'asociacion_panel'
+    || ($layout_en_flujo_asoc_panel && AsociacionAdminHelper::paginaUsaContextoAdminAsoc($current_page))
     || ($current_page ?? '') === 'asociacion/afiliar_atleta'
     || (($current_page ?? '') === 'organizaciones'
         && (int) ($_GET['club_id'] ?? 0) > 0
         && $layout_operativo_asoc)
+    || (($current_page ?? '') === 'organizaciones'
+        && (int) ($_GET['id'] ?? 0) > 0
+        && (int) ($_GET['club_id'] ?? 0) === 0
+        && (int) ($_GET['entidad_id'] ?? 0) === 0
+        && Auth::isAdminGeneral())
+    || (($current_page ?? '') === 'mi_organizacion' && Auth::isAdminGeneral())
     || (($current_page ?? '') === 'torneo_gestion' && in_array(($_GET['action'] ?? ''), [
         'inscribir_sitio',
         'inscripciones',
@@ -412,16 +465,49 @@ $layout_skip_volver = ($current_page ?? '') === 'asociacion_panel'
             $topbar_nombre = htmlspecialchars($fvd_nombre_layout);
             ?>
             <img src="<?= htmlspecialchars($topbar_logo_src) ?>" alt="<?= $topbar_nombre ?>" height="32" class="me-2 fvd-topbar-logo" style="object-fit: contain; width: auto; max-height: 32px;">
-            <h5 class="mb-0 text-white d-none d-md-block"><?= $topbar_nombre ?></h5>
-            <h6 class="mb-0 text-white d-md-none"><?= strlen($topbar_nombre) > 20 ? 'Dashboard' : $topbar_nombre ?></h6>
-            <?php if (!empty($layout_operativo_asoc)): ?>
-            <?php $on_asoc_panel = ($current_page ?? '') === 'asociacion_panel'; ?>
-            <a href="<?= htmlspecialchars($dashboard_href('asociacion_panel')) ?>" class="btn btn-sm ms-2 ms-md-3 <?= $on_asoc_panel ? 'btn-light text-dark' : 'btn-primary' ?>"<?= $on_asoc_panel ? ' aria-current="page"' : '' ?>>
-              <i class="fas fa-home me-1"></i><span class="d-none d-sm-inline">Panel</span>
+            <h5 class="mb-0 text-white d-none d-md-block fvd-topbar-fvd-name"><?= $topbar_nombre ?></h5>
+            <h6 class="mb-0 text-white d-md-none fvd-topbar-fvd-name"><?= strlen($topbar_nombre) > 20 ? 'Dashboard' : $topbar_nombre ?></h6>
+            <?php if (!empty($layout_asoc_branding) && is_array($layout_asoc_branding)): ?>
+            <span class="fvd-topbar-asoc-sep d-none d-sm-inline" aria-hidden="true"></span>
+            <div class="fvd-topbar-asoc-brand d-flex align-items-center ms-2 ms-sm-3" title="<?= htmlspecialchars((string) ($layout_asoc_branding['nombre'] ?? '')) ?>">
+                <?php if (!empty($layout_asoc_branding['logo_url'])): ?>
+                    <img src="<?= htmlspecialchars((string) $layout_asoc_branding['logo_url']) ?>"
+                         alt="<?= htmlspecialchars((string) ($layout_asoc_branding['nombre'] ?? 'Asociación')) ?>"
+                         class="fvd-topbar-asoc-logo me-2"
+                         height="36">
+                <?php else: ?>
+                    <span class="fvd-topbar-asoc-logo fvd-topbar-asoc-logo--placeholder me-2" aria-hidden="true"><?= htmlspecialchars((string) ($layout_asoc_branding['inicial'] ?? '?')) ?></span>
+                <?php endif; ?>
+                <span class="fvd-topbar-asoc-name mb-0 text-white fw-semibold"><?= htmlspecialchars((string) ($layout_asoc_branding['nombre'] ?? '')) ?></span>
+            </div>
+            <?php endif; ?>
+            <?php if (!empty($layout_show_panel_control_asoc)): ?>
+            <?php
+            $on_asoc_panel = ($current_page ?? '') === 'asociacion_panel';
+            $admin_asoc_ctx = Auth::isAdminGeneral() && AsociacionAdminHelper::enContextoAdminAsoc();
+            ?>
+            <a href="<?= htmlspecialchars($url_panel_asoc_topbar) ?>" class="btn btn-sm ms-2 ms-md-3 <?= $on_asoc_panel ? 'btn-light text-dark' : 'btn-primary' ?>"<?= $on_asoc_panel ? ' aria-current="page"' : '' ?>>
+              <i class="fas fa-home me-1"></i><span>Panel de control</span>
+            </a>
+            <?php if ($admin_asoc_ctx): ?>
+            <?php $on_home_admin = ($current_page ?? '') === 'home'; ?>
+            <a href="<?= htmlspecialchars($url_panel_admin_gral_topbar) ?>" class="btn btn-sm btn-outline-light ms-2 ms-md-2<?= $on_home_admin ? ' active' : '' ?>" title="Salir del panel de la asociación">
+              <i class="fas fa-arrow-left me-1"></i><span class="d-none d-md-inline">Regresar panel admin gral</span><span class="d-inline d-md-none">Admin gral</span>
+            </a>
+            <?php endif; ?>
+            <?php elseif (($user['role'] ?? '') === 'admin_general'): ?>
+            <?php $on_home = ($current_page ?? '') === 'home'; ?>
+            <a href="<?= htmlspecialchars($dashboard_href('home')) ?>" class="btn btn-sm ms-2 ms-md-3 <?= $on_home ? 'btn-light text-dark' : 'btn-primary' ?>"<?= $on_home ? ' aria-current="page"' : '' ?>>
+              <i class="fas fa-home me-1"></i><span>Panel admin gral</span>
             </a>
             <?php elseif (!empty($show_link_panel_asociacion)): ?>
             <a href="<?= htmlspecialchars($dashboard_href('asociacion_panel')) ?>" class="btn btn-sm btn-outline-primary ms-2 ms-md-3">
               <i class="fas fa-city me-1"></i><span class="d-none d-sm-inline">Panel</span> asociación
+            </a>
+            <?php else: ?>
+            <?php $on_home = ($current_page ?? '') === 'home'; ?>
+            <a href="<?= htmlspecialchars($dashboard_href('home')) ?>" class="btn btn-sm ms-2 ms-md-3 <?= $on_home ? 'btn-light text-dark' : 'btn-primary' ?>"<?= $on_home ? ' aria-current="page"' : '' ?>>
+              <i class="fas fa-home me-1"></i><span>Panel de control</span>
             </a>
             <?php endif; ?>
           </div>
@@ -477,14 +563,6 @@ $layout_skip_volver = ($current_page ?? '') === 'asociacion_panel'
           </div>
         </div>
       </nav>
-
-      <?php if (!empty($layout_show_top_nav)): ?>
-      <nav id="fvd-top-nav" class="fvd-top-nav" aria-label="Menú principal">
-        <div class="fvd-top-nav-scroll">
-          <?php include __DIR__ . '/layout_nav_menu.php'; ?>
-        </div>
-      </nav>
-      <?php endif; ?>
 
       <?php if ($actas_pendientes_count > 0 && in_array($user['role'], ['admin_club', 'admin_general', 'admin_torneo'], true)): ?>
       <!-- Banner de alerta: actas pendientes de validación -->

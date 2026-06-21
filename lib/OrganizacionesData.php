@@ -220,22 +220,28 @@ class OrganizacionesData
     /**
      * Contadores para el panel operativo del admin general (badges en SUPERVISIÓN).
      *
-     * @return array{solicitudes_afiliacion_total: int, solicitudes_afiliacion_pendiente: int, comentarios_pendientes: int}
+     * @return array{
+     *   solicitudes_afiliacion_pendiente: int,
+     *   solicitudes_carnet_pendiente: int,
+     *   solicitudes_traspaso_pendiente: int,
+     *   comentarios_pendientes: int
+     * }
      */
     public static function loadAdminGeneralPanelBadges(): array
     {
         $out = [
-            'solicitudes_afiliacion_total' => 0,
             'solicitudes_afiliacion_pendiente' => 0,
+            'solicitudes_carnet_pendiente' => 0,
+            'solicitudes_traspaso_pendiente' => 0,
             'comentarios_pendientes' => 0,
         ];
         try {
             $pdo = DB::pdo();
-            $chk = $pdo->query("SHOW TABLES LIKE 'solicitudes_afiliacion'");
-            if ($chk && $chk->rowCount() > 0) {
-                $out['solicitudes_afiliacion_total'] = (int) $pdo->query('SELECT COUNT(*) FROM solicitudes_afiliacion')->fetchColumn();
-                $out['solicitudes_afiliacion_pendiente'] = (int) $pdo->query("SELECT COUNT(*) FROM solicitudes_afiliacion WHERE estatus = 'pendiente'")->fetchColumn();
-            }
+            require_once __DIR__ . '/SolicitudesAsociacionService.php';
+            $cont = SolicitudesAsociacionService::contadores($pdo);
+            $out['solicitudes_afiliacion_pendiente'] = (int) ($cont['afiliacion'] ?? 0);
+            $out['solicitudes_carnet_pendiente'] = (int) ($cont['carnet'] ?? 0);
+            $out['solicitudes_traspaso_pendiente'] = (int) ($cont['traspaso'] ?? 0);
             $chk2 = $pdo->query("SHOW TABLES LIKE 'comentariossugerencias'");
             if ($chk2 && $chk2->rowCount() > 0) {
                 $out['comentarios_pendientes'] = (int) $pdo->query("SELECT COUNT(*) FROM comentariossugerencias WHERE estatus = 'pendiente'")->fetchColumn();

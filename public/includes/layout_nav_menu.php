@@ -228,7 +228,6 @@
         $is_recursos_open = in_array($current_page, [
             'control_admin', 'admin_atletas_sync',
             'torneo_split_ranking', 'ranking_numfvd_admin', 'ranking_numfvd_detalle', 'archivos_web', 'fvd_guia_ui',
-            'estadisticas_web',
         ], true);
         if (empty($layout_institutional_only)) {
             $is_recursos_open = $is_recursos_open || in_array($current_page, ['tournaments'], true);
@@ -266,7 +265,7 @@
         </li>
         <?php if (!empty($layout_institutional_only)): ?>
         <li class="mb-2">
-          <a href="<?= htmlspecialchars($dashboard_href('tournaments', ['action' => 'list'])) ?>" class="nav-link <?= $current_page === 'tournaments' ? 'active' : '' ?>">
+          <a href="<?= htmlspecialchars($dashboard_href('campeonatos')) ?>" class="nav-link <?= in_array($current_page, ['campeonatos', 'tournaments'], true) ? 'active' : '' ?>">
             <i class="fas fa-trophy me-3"></i>
             <span class="nav-text">Campeonatos y torneos</span>
           </a>
@@ -382,12 +381,6 @@
               <a href="<?= htmlspecialchars($dashboard_href('fvd_guia_ui')) ?>" class="nav-link nav-sub-sub-link <?= $current_page === 'fvd_guia_ui' ? 'active' : '' ?>">
                 <i class="fas fa-palette me-2"></i>
                 <span>Guía UI / Identidad</span>
-              </a>
-            </li>
-            <li class="mb-1">
-              <a href="<?= htmlspecialchars($dashboard_href('estadisticas_web')) ?>" class="nav-link nav-sub-sub-link <?= $current_page === 'estadisticas_web' ? 'active' : '' ?>">
-                <i class="fas fa-chart-line me-2"></i>
-                <span>Estadísticas web (Umami)</span>
               </a>
             </li>
           </ul>

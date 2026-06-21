@@ -13,6 +13,7 @@ require_once __DIR__ . '/../lib/ReportePagoUsuarioService.php';
 require_once __DIR__ . '/../lib/app_helpers.php';
 require_once __DIR__ . '/../config/deploy_build.php';
 require_once __DIR__ . '/../lib/FvdAdminGate.php';
+require_once __DIR__ . '/../lib/AsociacionAdminHelper.php';
 
 FvdAdminGate::rejectPageIfDisabled('reportes_pago_usuarios');
 
@@ -75,7 +76,11 @@ if ($filtro_torneo > 0) {
     $params[] = $filtro_torneo;
 }
 
-$where_sql = !empty($where) ? 'WHERE ' . implode(' AND ', $where) : '';
+[$sqlFiltroAsoc, $paramsFiltroAsoc] = AsociacionAdminHelper::filtroSqlUsuariosAsociacion($pdo, 'u');
+if ($sqlFiltroAsoc !== '') {
+    $where[] = ltrim(trim($sqlFiltroAsoc), 'AND ');
+    $params = array_merge($params, $paramsFiltroAsoc);
+}
 
 $hasEntidadTbl = false;
 try {
@@ -129,6 +134,8 @@ if ($filtro_busqueda !== '') {
     $where[] = '(' . implode(' OR ', $searchParts) . ')';
     $params = array_merge($params, $searchParams);
 }
+
+$where_sql = !empty($where) ? 'WHERE ' . implode(' AND ', $where) : '';
 
 // Obtener reportes de pago
 $reportes = [];

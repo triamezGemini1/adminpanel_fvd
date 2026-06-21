@@ -10,6 +10,7 @@ require_once __DIR__ . '/../lib/FvdPaginacionCompacta.php';
 // Verificar permisos - admin_club puede acceder a ver detalles de sus clubes
 $current_user = Auth::user();
 require_once __DIR__ . '/../lib/ClubHelper.php';
+require_once __DIR__ . '/../lib/EntidadFvdCatalogo.php';
 
 // Obtener datos para la vista
 $action = $_GET['action'] ?? 'list';
@@ -324,99 +325,80 @@ if ($action === 'new' && (Auth::isAdminGeneral() || $current_user['role'] === 'a
 
 if ($action === 'list') {
     try {
-        // Obtener TODOS los clubes con información del admin_club
+        $orgJoin = $has_cod_org
+            ? 'LEFT JOIN organizaciones o ON (c.cod_org IS NOT NULL AND c.cod_org > 0 AND (o.cod_org = c.cod_org OR o.id = c.cod_org))'
+            : 'LEFT JOIN organizaciones o ON c.cod_org = o.id';
         $select_query = "
             SELECT 
                 c.*,
                 c.admin_club_id,
-                admin.id as admin_id,
-                admin.nombre as admin_nombre,
-                admin.username as admin_username,
-                admin.email as admin_email,
-                admin.celular as admin_celular,
-                admin.entidad as admin_entidad,
+                club_admin.id as club_admin_id,
+                COALESCE(org_admin.id, club_admin.id, 0) as admin_id,
+                COALESCE(
+                    NULLIF(TRIM(org_admin.nombre), ''),
+                    NULLIF(TRIM(o.responsable), ''),
+                    NULLIF(TRIM(club_admin.nombre), ''),
+                    NULLIF(TRIM(c.delegado), ''),
+                    'Sin administrador'
+                ) as admin_nombre,
+                COALESCE(org_admin.username, club_admin.username, '') as admin_username,
+                COALESCE(org_admin.email, club_admin.email, o.email, c.email, '') as admin_email,
+                COALESCE(org_admin.celular, club_admin.celular, o.telefono, c.telefono, '') as admin_celular,
+                o.nombre as organizacion_nombre,
+                o.responsable as organizacion_responsable,
                 COUNT(DISTINCT u.id) as total_afiliados,
                 SUM(CASE WHEN u.sexo = 'M' THEN 1 ELSE 0 END) as hombres,
                 SUM(CASE WHEN u.sexo = 'F' THEN 1 ELSE 0 END) as mujeres
             FROM clubes c
-            LEFT JOIN usuarios admin ON c.admin_club_id = admin.id AND admin.role = 'admin_club'
+            LEFT JOIN usuarios club_admin ON c.admin_club_id = club_admin.id AND club_admin.role = 'admin_club'
+            {$orgJoin}
+            LEFT JOIN usuarios org_admin ON o.admin_user_id = org_admin.id
             LEFT JOIN usuarios u ON " . ClubHelper::sqlJoinUsuariosAfiliadosOnClub(DB::pdo(), 'c') . "
+            WHERE c.estatus = 1
             GROUP BY c.id
-            ORDER BY admin.entidad ASC, admin.nombre ASC, c.nombre ASC
+            ORDER BY c.entidad ASC, c.nombre ASC
         ";
         $stmt = DB::pdo()->prepare($select_query);
         $stmt->execute();
         $clubs_list = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        
-        // Estructura jerárquica: Entidad -> Admin -> Clubes
-        // $clubs_by_entidad[entidad_id]['admins'][admin_id]['clubes'][]
+
         foreach ($clubs_list as $club) {
-            $entidad_id = (int)($club['admin_entidad'] ?? 0);
-            $admin_id = (int)($club['admin_id'] ?? 0);
-            $admin_nombre = $club['admin_nombre'] ?? 'Sin Administrador';
-            
-            // Inicializar entidad si no existe
-            if (!isset($clubs_by_entidad[$entidad_id])) {
-                $clubs_by_entidad[$entidad_id] = [
-                    'entidad_nombre' => $entidad_map[$entidad_id] ?? ($entidad_id > 0 ? "Entidad {$entidad_id}" : 'Sin Entidad'),
-                    'entidad_id' => $entidad_id,
-                    'admins' => [],
-                    'total_clubes' => 0,
-                    'total_afiliados' => 0,
-                    'total_hombres' => 0,
-                    'total_mujeres' => 0
-                ];
-            }
-            
-            // Inicializar admin si no existe dentro de la entidad
-            if (!isset($clubs_by_entidad[$entidad_id]['admins'][$admin_id])) {
-                $clubs_by_entidad[$entidad_id]['admins'][$admin_id] = [
-                    'admin_id' => $admin_id,
-                    'admin_nombre' => $admin_nombre,
-                    'admin_username' => $club['admin_username'] ?? '',
-                    'admin_email' => $club['admin_email'] ?? '',
-                    'admin_celular' => $club['admin_celular'] ?? '',
+            $geo_id = (int) ($club['entidad'] ?? 0);
+            if (!isset($clubs_by_entidad[$geo_id])) {
+                $geo_label = $geo_id > 0
+                    ? EntidadFvdCatalogo::normalizarNombre($geo_id, $entidad_map[$geo_id] ?? null)
+                    : 'Nacional';
+                $clubs_by_entidad[$geo_id] = [
+                    'entidad_nombre' => $geo_label,
+                    'entidad_id' => $geo_id,
                     'clubes' => [],
                     'total_clubes' => 0,
                     'total_afiliados' => 0,
                     'total_hombres' => 0,
-                    'total_mujeres' => 0
+                    'total_mujeres' => 0,
                 ];
             }
-            
-            // Agregar club al admin
-            $clubs_by_entidad[$entidad_id]['admins'][$admin_id]['clubes'][] = $club;
-            
-            // Acumular estadísticas del admin
-            $clubs_by_entidad[$entidad_id]['admins'][$admin_id]['total_clubes']++;
-            $clubs_by_entidad[$entidad_id]['admins'][$admin_id]['total_afiliados'] += (int)($club['total_afiliados'] ?? 0);
-            $clubs_by_entidad[$entidad_id]['admins'][$admin_id]['total_hombres'] += (int)($club['hombres'] ?? 0);
-            $clubs_by_entidad[$entidad_id]['admins'][$admin_id]['total_mujeres'] += (int)($club['mujeres'] ?? 0);
-            
-            // Acumular estadísticas de la entidad
-            $clubs_by_entidad[$entidad_id]['total_clubes']++;
-            $clubs_by_entidad[$entidad_id]['total_afiliados'] += (int)($club['total_afiliados'] ?? 0);
-            $clubs_by_entidad[$entidad_id]['total_hombres'] += (int)($club['hombres'] ?? 0);
-            $clubs_by_entidad[$entidad_id]['total_mujeres'] += (int)($club['mujeres'] ?? 0);
+            $clubs_by_entidad[$geo_id]['clubes'][] = $club;
+            $clubs_by_entidad[$geo_id]['total_clubes']++;
+            $clubs_by_entidad[$geo_id]['total_afiliados'] += (int) ($club['total_afiliados'] ?? 0);
+            $clubs_by_entidad[$geo_id]['total_hombres'] += (int) ($club['hombres'] ?? 0);
+            $clubs_by_entidad[$geo_id]['total_mujeres'] += (int) ($club['mujeres'] ?? 0);
         }
-        
-        // Ordenar entidades por nombre
-        uksort($clubs_by_entidad, function($a, $b) use ($entidad_map) {
-            $nombre_a = $entidad_map[$a] ?? ($a > 0 ? "Entidad {$a}" : 'Sin Entidad');
-            $nombre_b = $entidad_map[$b] ?? ($b > 0 ? "Entidad {$b}" : 'Sin Entidad');
-            return strcmp($nombre_a, $nombre_b);
+
+        uksort($clubs_by_entidad, static function ($a, $b) use ($clubs_by_entidad): int {
+            if ($a <= 0) {
+                return -1;
+            }
+            if ($b <= 0) {
+                return 1;
+            }
+            return strcmp(
+                (string) ($clubs_by_entidad[$a]['entidad_nombre'] ?? ''),
+                (string) ($clubs_by_entidad[$b]['entidad_nombre'] ?? '')
+            );
         });
-        
-        // Ordenar admins dentro de cada entidad por nombre
-        foreach ($clubs_by_entidad as &$entidad_data) {
-            uasort($entidad_data['admins'], function($a, $b) {
-                return strcmp($a['admin_nombre'] ?? '', $b['admin_nombre'] ?? '');
-            });
-        }
-        unset($entidad_data);
-        
     } catch (Exception $e) {
-        $error_message = "Error al cargar los clubs: " . $e->getMessage();
+        $error_message = 'Error al cargar las asociaciones: ' . $e->getMessage();
     }
 }
 ?>
@@ -427,9 +409,9 @@ if ($action === 'list') {
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <div>
                     <h1 class="h3 mb-0">
-                        <i class="fas fa-building me-2"></i>Clubs
+                        <i class="fas fa-building me-2"></i>Asociaciones
                     </h1>
-                    <p class="text-muted mb-0">Administra los clubs del sistema</p>
+                    <p class="text-muted mb-0">Administra las asociaciones activas del sistema</p>
                 </div>
                 <div>
                     <?php if ($action === 'list'): ?>
@@ -442,7 +424,7 @@ if ($action === 'list') {
                                 <i class="fas fa-file-pdf me-2"></i>PDF
                             </a>
                             <a href="index.php?page=clubs&action=new" class="btn btn-primary">
-                                <i class="fas fa-plus me-2"></i>Nuevo Club
+                                <i class="fas fa-plus me-2"></i>Nueva asociación por entidad
                             </a>
                         </div>
                     <?php endif; ?>
@@ -471,81 +453,95 @@ if ($action === 'list') {
                 </div>
             <?php endif; ?>
             
-            <?php if ($action === 'list' && !empty($clubs_by_entidad)): ?>
-            <!-- Tabla Resumen: Entidad → Admin Organización → Clubes Registrados -->
-            <div class="card mb-4">
-                <div class="card-header bg-secondary text-white">
-                    <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Resumen: Clubes Registrados por Entidad y Administrador</h5>
+            <?php if ($action === 'list'): ?>
+            <?php if (empty($clubs_list)): ?>
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>No hay asociaciones activas registradas.
+                    <a href="index.php?page=clubs&action=new" class="alert-link">Registrar la primera asociación por entidad</a>
                 </div>
+            <?php else: ?>
+            <div class="card mb-4">
                 <div class="card-body p-0">
                     <div class="table-responsive">
                         <table class="table table-striped table-hover mb-0">
                             <thead class="table-dark">
                                 <tr>
-                                    <th><i class="fas fa-map-marked-alt me-1"></i>Entidad</th>
-                                    <th><i class="fas fa-user-shield me-1"></i>Administrador de organización</th>
-                                    <th class="text-center"><i class="fas fa-building me-1"></i>Clubes</th>
+                                    <th style="width: 70px;">Logo</th>
+                                    <th><i class="fas fa-building me-1"></i>Entidad (asociación)</th>
+                                    <th><i class="fas fa-user-shield me-1"></i>Administrador</th>
                                     <th class="text-center"><i class="fas fa-users me-1"></i>Afiliados</th>
                                     <th class="text-center"><i class="fas fa-mars text-primary me-1"></i>H</th>
                                     <th class="text-center"><i class="fas fa-venus text-danger me-1"></i>M</th>
+                                    <th class="text-center">Acciones</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php 
-                                $total_general_clubes = 0;
+                                <?php
                                 $total_general_afiliados = 0;
                                 $total_general_hombres = 0;
                                 $total_general_mujeres = 0;
-                                
-                                foreach ($clubs_by_entidad as $entidad_id => $entidad_data): 
-                                    $first_admin_in_entidad = true;
-                                    $num_admins = count($entidad_data['admins']);
-                                    
-                                    foreach ($entidad_data['admins'] as $admin_id => $admin_data):
-                                        $total_general_clubes += $admin_data['total_clubes'];
-                                        $total_general_afiliados += $admin_data['total_afiliados'];
-                                        $total_general_hombres += $admin_data['total_hombres'];
-                                        $total_general_mujeres += $admin_data['total_mujeres'];
+                                foreach ($clubs_list as $item):
+                                    $total_general_afiliados += (int) ($item['total_afiliados'] ?? 0);
+                                    $total_general_hombres += (int) ($item['hombres'] ?? 0);
+                                    $total_general_mujeres += (int) ($item['mujeres'] ?? 0);
+                                    $admin_id = (int) ($item['admin_id'] ?? 0);
                                 ?>
                                 <tr>
-                                    <?php if ($first_admin_in_entidad): ?>
-                                    <td rowspan="<?= $num_admins ?>" class="align-middle" style="background-color: #e7f1ff; border-left: 4px solid #0d6efd;">
-                                        <strong><?= htmlspecialchars($entidad_data['entidad_nombre']) ?></strong>
-                                        <br><small class="text-muted">Total: <?= $entidad_data['total_clubes'] ?> clubes</small>
-                                    </td>
-                                    <?php $first_admin_in_entidad = false; endif; ?>
-                                    <td>
+                                    <td class="align-middle"><?= displayClubLogoTable($item) ?></td>
+                                    <td class="align-middle"><strong><?= htmlspecialchars((string) ($item['nombre'] ?? '—')) ?></strong></td>
+                                    <td class="align-middle">
                                         <?php if ($admin_id > 0): ?>
                                             <a href="index.php?page=admin_clubs&view=detail&admin_id=<?= $admin_id ?>" class="text-decoration-none">
                                                 <i class="fas fa-user-tie me-1 text-success"></i>
-                                                <?= htmlspecialchars($admin_data['admin_nombre']) ?>
+                                                <?= htmlspecialchars((string) ($item['admin_nombre'] ?? 'Sin administrador')) ?>
                                             </a>
                                         <?php else: ?>
-                                            <span class="text-muted"><i class="fas fa-user-slash me-1"></i>Sin Administrador</span>
+                                            <?= htmlspecialchars((string) ($item['admin_nombre'] ?? 'Sin administrador')) ?>
                                         <?php endif; ?>
                                     </td>
-                                    <td class="text-center">
-                                        <span class="badge bg-info fs-6"><?= $admin_data['total_clubes'] ?></span>
+                                    <td class="text-center align-middle">
+                                        <span class="badge bg-secondary"><?= number_format((int) ($item['total_afiliados'] ?? 0)) ?></span>
+                                        <br>
+                                        <a href="index.php?page=clubs&action=detail&id=<?= (int) $item['id'] ?>"
+                                           class="btn btn-sm btn-link p-0 text-primary" title="Ver afiliados">
+                                            <small><i class="fas fa-users me-1"></i>Ver</small>
+                                        </a>
                                     </td>
-                                    <td class="text-center">
-                                        <span class="badge bg-secondary"><?= number_format($admin_data['total_afiliados']) ?></span>
-                                    </td>
-                                    <td class="text-center">
-                                        <span class="badge bg-primary"><?= number_format($admin_data['total_hombres']) ?></span>
-                                    </td>
-                                    <td class="text-center">
-                                        <span class="badge bg-danger"><?= number_format($admin_data['total_mujeres']) ?></span>
+                                    <td class="text-center align-middle"><span class="badge bg-primary"><?= number_format((int) ($item['hombres'] ?? 0)) ?></span></td>
+                                    <td class="text-center align-middle"><span class="badge bg-danger"><?= number_format((int) ($item['mujeres'] ?? 0)) ?></span></td>
+                                    <td class="text-center align-middle">
+                                        <div class="btn-group" role="group">
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-success"
+                                                    title="Enviar Invitación"
+                                                    onclick="openInvitationModal(<?= (int) $item['id'] ?>, '<?= htmlspecialchars((string) ($item['nombre'] ?? 'Asociación'), ENT_QUOTES) ?>')">
+                                                <i class="fas fa-paper-plane"></i>
+                                            </button>
+                                            <a href="index.php?page=clubs&action=view&id=<?= (int) $item['id'] ?>"
+                                               class="btn btn-sm btn-outline-info" title="Ver">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            <a href="index.php?page=clubs&action=edit&id=<?= (int) $item['id'] ?>"
+                                               class="btn btn-sm btn-outline-primary" title="Editar">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            <a href="index.php?page=clubs&action=delete&id=<?= (int) $item['id'] ?>"
+                                               class="btn btn-sm btn-outline-danger" title="Eliminar"
+                                               onclick="return confirm('¿Está seguro de eliminar la asociación \'<?= htmlspecialchars((string) ($item['nombre'] ?? ''), ENT_QUOTES) ?>\'?')">
+                                                <i class="fas fa-trash"></i>
+                                            </a>
+                                        </div>
                                     </td>
                                 </tr>
-                                <?php endforeach; endforeach; ?>
+                                <?php endforeach; ?>
                             </tbody>
                             <tfoot class="table-dark">
                                 <tr>
-                                    <th colspan="2" class="text-end">TOTALES GENERALES:</th>
-                                    <th class="text-center"><span class="badge bg-light text-dark fs-6"><?= $total_general_clubes ?></span></th>
+                                    <th colspan="3" class="text-end">TOTALES (<?= count($clubs_list) ?> asociaciones activas):</th>
                                     <th class="text-center"><span class="badge bg-light text-dark"><?= number_format($total_general_afiliados) ?></span></th>
                                     <th class="text-center"><span class="badge bg-primary"><?= number_format($total_general_hombres) ?></span></th>
                                     <th class="text-center"><span class="badge bg-danger"><?= number_format($total_general_mujeres) ?></span></th>
+                                    <th></th>
                                 </tr>
                             </tfoot>
                         </table>
@@ -553,196 +549,12 @@ if ($action === 'list') {
                 </div>
             </div>
             <?php endif; ?>
+            <?php endif; ?>
         </div>
     </div>
 </div>
 
-<?php if ($action === 'list'): ?>
-    <!-- Vista de Lista Jerárquica: Entidad → Administrador → Clubes -->
-    <div class="card">
-        <div class="card-body">
-            <?php if (empty($clubs_list)): ?>
-                <div class="alert alert-info">
-                    <i class="fas fa-info-circle me-2"></i>No hay clubs registrados.
-                    <a href="index.php?page=clubs&action=new" class="alert-link">Crear el primer club</a>
-                </div>
-            <?php else: ?>
-                <?php foreach ($clubs_by_entidad as $entidad_id => $entidad_data): ?>
-                    <!-- Cabecera de Entidad (id para enlaces desde “asociación” → clubes) -->
-                    <div class="mb-4" id="asociacion-<?= (int)$entidad_id ?>">
-                        <div class="py-3 px-4 rounded-top" style="background: linear-gradient(90deg, #0d6efd 0%, #0a58ca 100%); color: white;">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <i class="fas fa-map-marked-alt me-2"></i>
-                                    <span class="fs-5 fw-bold"><?= htmlspecialchars($entidad_data['entidad_nombre']) ?></span>
-                                    <?php if ($entidad_id > 0): ?>
-                                        <small class="ms-2 opacity-75">(Código: <?= $entidad_id ?>)</small>
-                                    <?php endif; ?>
-                                </div>
-                                <div class="d-flex gap-3">
-                                    <span><i class="fas fa-user-tie me-1"></i><?= count($entidad_data['admins']) ?> Admin<?= count($entidad_data['admins']) !== 1 ? 's' : '' ?></span>
-                                    <span><i class="fas fa-building me-1"></i><?= $entidad_data['total_clubes'] ?> Club<?= $entidad_data['total_clubes'] !== 1 ? 'es' : '' ?></span>
-                                    <span><i class="fas fa-users me-1"></i><?= number_format($entidad_data['total_afiliados']) ?> Afiliados</span>
-                                    <span><i class="fas fa-mars me-1"></i><?= number_format($entidad_data['total_hombres']) ?></span>
-                                    <span><i class="fas fa-venus me-1"></i><?= number_format($entidad_data['total_mujeres']) ?></span>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <!-- Administradores de esta Entidad -->
-                        <?php foreach ($entidad_data['admins'] as $admin_id => $admin_data): ?>
-                            <div class="border border-top-0 mb-0">
-                                <!-- Cabecera del Administrador -->
-                                <div class="py-2 px-4" style="background: linear-gradient(90deg, #198754 0%, #157347 100%); color: white;">
-                                    <div class="d-flex justify-content-between align-items-center">
-                                        <div>
-                                            <i class="fas fa-user-shield me-2"></i>
-                                            <strong><?= htmlspecialchars($admin_data['admin_nombre'] ?: 'Sin Administrador Asignado') ?></strong>
-                                            <?php if ($admin_data['admin_username']): ?>
-                                                <small class="ms-2 opacity-75">(@<?= htmlspecialchars($admin_data['admin_username']) ?>)</small>
-                                            <?php endif; ?>
-                                            <?php if ($admin_id > 0): ?>
-                                                <a href="index.php?page=admin_clubs&view=detail&admin_id=<?= $admin_id ?>" 
-                                                   class="btn btn-sm btn-outline-light ms-2" title="Ver detalles del administrador">
-                                                    <i class="fas fa-external-link-alt"></i>
-                                                </a>
-                                            <?php endif; ?>
-                                        </div>
-                                        <div class="d-flex gap-3">
-                                            <span><i class="fas fa-building me-1"></i><?= $admin_data['total_clubes'] ?> Club<?= $admin_data['total_clubes'] !== 1 ? 'es' : '' ?></span>
-                                            <span><i class="fas fa-users me-1"></i><?= number_format($admin_data['total_afiliados']) ?></span>
-                                            <span><i class="fas fa-mars me-1"></i><?= number_format($admin_data['total_hombres']) ?></span>
-                                            <span><i class="fas fa-venus me-1"></i><?= number_format($admin_data['total_mujeres']) ?></span>
-                                        </div>
-                                    </div>
-                                </div>
-                                
-                                <!-- Tabla de Clubes del Administrador -->
-                                <div class="table-responsive">
-                                    <table class="table table-hover mb-0">
-                                        <thead class="table-light">
-                                            <tr>
-                                                <th style="width: 50px;">ID</th>
-                                                <th style="width: 60px;">Logo</th>
-                                                <th>Nombre del Club</th>
-                                                <th>Delegado</th>
-                                                <th>Teléfono</th>
-                                                <th class="text-center">Afiliados</th>
-                                                <th class="text-center"><i class="fas fa-mars text-primary"></i></th>
-                                                <th class="text-center"><i class="fas fa-venus text-danger"></i></th>
-                                                <th class="text-center">Estado</th>
-                                                <th class="text-center">Acciones</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <?php foreach ($admin_data['clubes'] as $item): ?>
-                                                <tr>
-                                                    <td><code><?= htmlspecialchars((string)$item['id']) ?></code></td>
-                                                    <td><?= displayClubLogoTable($item) ?></td>
-                                                    <td>
-                                                        <strong><?= htmlspecialchars($item['nombre'] ?? 'N/A') ?></strong>
-                                                    </td>
-                                                    <td><?= htmlspecialchars($item['delegado'] ?? 'N/A') ?></td>
-                                                    <td><?= htmlspecialchars($item['telefono'] ?? 'N/A') ?></td>
-                                                    <td class="text-center">
-                                                        <span class="badge bg-info"><?= (int)($item['total_afiliados'] ?? 0) ?></span>
-                                                        <br>
-                                                        <a href="index.php?page=clubs&action=detail&id=<?= $item['id'] ?>" 
-                                                           class="btn btn-sm btn-link p-0 text-primary" 
-                                                           title="Ver afiliados">
-                                                            <small><i class="fas fa-users me-1"></i>Ver</small>
-                                                        </a>
-                                                    </td>
-                                                    <td class="text-center">
-                                                        <span class="badge bg-primary"><?= (int)($item['hombres'] ?? 0) ?></span>
-                                                    </td>
-                                                    <td class="text-center">
-                                                        <span class="badge bg-danger"><?= (int)($item['mujeres'] ?? 0) ?></span>
-                                                    </td>
-                                                    <td class="text-center">
-                                                        <span class="badge bg-<?= $item['estatus'] ? 'success' : 'secondary' ?>">
-                                                            <?= $item['estatus'] ? 'Activo' : 'Inactivo' ?>
-                                                        </span>
-                                                    </td>
-                                                    <td class="text-center">
-                                                        <div class="btn-group" role="group">
-                                                            <button type="button" 
-                                                                    class="btn btn-sm btn-outline-success" 
-                                                                    title="Enviar Invitación"
-                                                                    onclick="openInvitationModal(<?= $item['id'] ?>, '<?= htmlspecialchars($item['nombre'] ?? 'Club sin nombre', ENT_QUOTES) ?>')">
-                                                                <i class="fas fa-paper-plane"></i>
-                                                            </button>
-                                                            <a href="index.php?page=clubs&action=view&id=<?= $item['id'] ?>" 
-                                                               class="btn btn-sm btn-outline-info" title="Ver">
-                                                                <i class="fas fa-eye"></i>
-                                                            </a>
-                                                            <a href="index.php?page=clubs&action=edit&id=<?= $item['id'] ?>" 
-                                                               class="btn btn-sm btn-outline-primary" title="Editar">
-                                                                <i class="fas fa-edit"></i>
-                                                            </a>
-                                                            <a href="index.php?page=clubs&action=delete&id=<?= $item['id'] ?>" 
-                                                               class="btn btn-sm btn-outline-danger" title="Eliminar"
-                                                               onclick="return confirm('¿Está seguro de eliminar el club \'<?= htmlspecialchars($item['nombre'] ?? 'Club sin nombre') ?>\'?')">
-                                                                <i class="fas fa-trash"></i>
-                                                            </a>
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            <?php endforeach; ?>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        <?php endforeach; // Cierra foreach de admins ?>
-                    </div>
-                <?php endforeach; // Cierra foreach de entidades ?>
-                
-                <!-- Resumen Total -->
-                <div class="card bg-dark text-white mt-4">
-                    <div class="card-body">
-                        <div class="row text-center">
-                            <div class="col-md-3">
-                                <h4 class="mb-0"><?= count($clubs_by_entidad) ?></h4>
-                                <small>Entidades</small>
-                            </div>
-                            <div class="col-md-3">
-                                <h4 class="mb-0"><?= count($clubs_list) ?></h4>
-                                <small>Total Clubes</small>
-                            </div>
-                            <div class="col-md-3">
-                                <h4 class="mb-0"><?= number_format(array_sum(array_column($clubs_list, 'total_afiliados'))) ?></h4>
-                                <small>Total Afiliados</small>
-                            </div>
-                            <div class="col-md-3">
-                                <h4 class="mb-0">
-                                    <span class="text-primary"><?= number_format(array_sum(array_column($clubs_list, 'hombres'))) ?></span>
-                                    /
-                                    <span class="text-danger"><?= number_format(array_sum(array_column($clubs_list, 'mujeres'))) ?></span>
-                                </h4>
-                                <small><i class="fas fa-mars text-primary"></i> / <i class="fas fa-venus text-danger"></i></small>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            <?php endif; ?>
-        </div>
-    </div>
-
-<?php
-$clubs_scroll_entidad = ($action === 'list' && !empty($_GET['entidad_id'])) ? (int)$_GET['entidad_id'] : 0;
-if ($clubs_scroll_entidad > 0):
-?>
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    var el = document.getElementById('asociacion-<?= $clubs_scroll_entidad ?>');
-    if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-});
-</script>
-<?php endif; ?>
-
-<?php elseif ($action === 'detail'): ?>
+<?php if ($action === 'detail'): ?>
     <!-- Vista de Detalle del Club con Afiliados -->
     <?php 
     // Asegurar que las variables estén definidas

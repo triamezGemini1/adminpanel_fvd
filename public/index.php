@@ -192,6 +192,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && $page === 'torneo_gestio
     $action = trim((string) ($_POST['action'] ?? $action));
 }
 
+require_once __DIR__ . '/../lib/AsociacionAdminHelper.php';
+if (Auth::isAdminGeneral()) {
+    if ($page === 'home' || $page === '') {
+        AsociacionAdminHelper::clearAdminAsocClubContext();
+    } else {
+        require_once __DIR__ . '/../config/db.php';
+        AsociacionAdminHelper::syncAdminAsocClubContext(DB::pdo());
+    }
+}
+
 require_once APP_ROOT . '/lib/TournamentAdminAccess.php';
 require_once APP_ROOT . '/lib/FvdInstitutionalScope.php';
 FvdInstitutionalScope::enforceAccess($page, $action);
@@ -228,12 +238,25 @@ if (Auth::isOperativoSoloAsociacion()
     }
 }
 
+// Admin general en panel admin asoc: mismo alcance operativo que la asociación (salvo volver a home).
+if (Auth::isAdminGeneral() && AsociacionAdminHelper::enContextoAdminAsoc()) {
+    require_once __DIR__ . '/../lib/app_helpers.php';
+    if ($page !== 'home' && $page !== '' && !AsociacionAdminHelper::paginaPermitidaOperativo($page)) {
+        header('Location: ' . AppHelpers::dashboardAsociacionPanel([
+            'error' => 'Use el panel de la asociación para esta sección o regrese al panel admin general.',
+        ]));
+        exit;
+    }
+}
+
 // Pre-despacho para solicitudes POST y GET con acciones que requieren redirección
 $actions_requiring_redirect = ['delete', 'save', 'update'];
 
-// Operativo / admin asociación: validar torneo_gestion / tournament_admin ANTES del layout
+// Operativo / admin asociación / admin general en panel asoc: validar torneo_gestion / tournament_admin ANTES del layout
+$adminAsocTorneoScope = Auth::isAdminGeneral() && AsociacionAdminHelper::enContextoAdminAsoc();
 $asociacionTorneoScope = Auth::isOperativoSoloAsociacion()
-    || (FvdInstitutionalScope::isEnabled() && ($user['role'] ?? '') === 'admin_club');
+    || (FvdInstitutionalScope::isEnabled() && ($user['role'] ?? '') === 'admin_club')
+    || $adminAsocTorneoScope;
 if ($asociacionTorneoScope && in_array($page, ['torneo_gestion', 'tournament_admin'], true)) {
     $accionOper = $action !== '' ? $action : trim((string) ($_GET['action'] ?? 'index'));
     if ($page === 'torneo_gestion' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
@@ -245,7 +268,7 @@ if ($asociacionTorneoScope && in_array($page, ['torneo_gestion', 'tournament_adm
         if ($tidIdx > 0) {
             $redirParams['torneo_id'] = $tidIdx;
         }
-        header('Location: ' . AppHelpers::dashboard('asociacion_panel', $redirParams));
+        header('Location: ' . AppHelpers::dashboardAsociacionPanel($redirParams));
         exit;
     }
     $permitida = $page === 'torneo_gestion'
@@ -257,12 +280,12 @@ if ($asociacionTorneoScope && in_array($page, ['torneo_gestion', 'tournament_adm
         if ($tidDeny > 0) {
             $redirParams['torneo_id'] = $tidDeny;
         }
-        header('Location: ' . AppHelpers::dashboard('asociacion_panel', $redirParams));
+        header('Location: ' . AppHelpers::dashboardAsociacionPanel($redirParams));
         exit;
     }
     $torneoOper = (int) ($_GET['torneo_id'] ?? $_POST['torneo_id'] ?? 0);
     if ($torneoOper > 0 && !Auth::canAccessTournament($torneoOper)) {
-        header('Location: ' . AppHelpers::dashboard('asociacion_panel', [
+        header('Location: ' . AppHelpers::dashboardAsociacionPanel([
             'error' => 'Torneo fuera del ámbito de su asociación.',
         ]));
         exit;
@@ -511,9 +534,17 @@ if ($page === 'organizaciones') {
 
 // Unificar Torneos: solo usar la vista del menú lateral (torneo_gestion). Acceso GET a page=tournaments redirige al panel.
 // Excepción: acciones new, view, edit se manejan en tournaments (crear/ver/editar torneo)
-if (Auth::isOperativoSoloAsociacion() && $page === 'tournaments') {
+if (Auth::isOperativoSoloAsociacion() && in_array($page, ['tournaments', 'campeonatos'], true)) {
     require_once __DIR__ . '/../lib/app_helpers.php';
     header('Location: ' . AppHelpers::dashboard('asociacion_panel', ['error' => 'No puede crear ni administrar torneos.']));
+    exit;
+}
+
+if ($page === 'tournaments' && FvdInstitutionalScope::isEnabled() && Auth::isAdminGeneral()) {
+    require_once __DIR__ . '/../lib/app_helpers.php';
+    $redirectParams = $_GET;
+    unset($redirectParams['page']);
+    header('Location: ' . AppHelpers::dashboard('campeonatos', $redirectParams));
     exit;
 }
 

@@ -43,7 +43,7 @@ if (!isset($tiposPermitidos[$tipo])) {
     $tipo = 'afiliacion';
 }
 $torneoId = (int) ($_GET['torneo_id'] ?? 0);
-$urlPanel = AppHelpers::dashboard('asociacion_panel', array_filter(['torneo_id' => $torneoId ?: null]));
+$urlPanel = AsociacionAdminHelper::urlPanelAsociacion(array_filter(['torneo_id' => $torneoId ?: null]));
 $mensaje = '';
 $error = '';
 

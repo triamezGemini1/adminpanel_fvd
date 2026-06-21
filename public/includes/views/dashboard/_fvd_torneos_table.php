@@ -5,18 +5,27 @@
  */
 $fvd_torneos_tabla = $fvd_torneos_tabla ?? [];
 $fvd_torneos_titulo = $fvd_torneos_titulo ?? 'Torneos en curso y próximos';
+$fvd_torneos_hide_ver_todos = !empty($fvd_torneos_hide_ver_todos);
+$fvd_torneos_institutional = !empty($fvd_torneos_institutional)
+    || (class_exists('FvdInstitutionalScope', false) && FvdInstitutionalScope::isEnabled());
 require_once __DIR__ . '/_fvd_torneos_org_helper.php';
-$uTorneo = static function (int $id): string {
+$uTorneo = static function (int $id) use ($fvd_torneos_institutional): string {
+    if ($fvd_torneos_institutional) {
+        return htmlspecialchars(AppHelpers::tournamentsAdminPage(['action' => 'edit', 'id' => $id]));
+    }
     return htmlspecialchars(AppHelpers::dashboard('torneo_gestion', ['action' => 'panel', 'torneo_id' => $id]));
 };
-$uTodos = htmlspecialchars(AppHelpers::dashboard('torneo_gestion', ['action' => 'index']));
+$uTorneoLabel = $fvd_torneos_institutional ? 'Editar' : 'Panel';
+$uTodos = htmlspecialchars(AppHelpers::tournamentsAdminPage());
 ?>
 <div class="fvd-torneos-card">
     <div class="fvd-torneos-card__head">
         <h3 class="fvd-torneos-card__head-title">
             <i class="fas fa-list me-1 text-amber-300" aria-hidden="true"></i><?= htmlspecialchars($fvd_torneos_titulo) ?>
         </h3>
+        <?php if (!$fvd_torneos_hide_ver_todos): ?>
         <a href="<?= $uTodos ?>" class="fvd-torneos-card__head-link">Ver todos <i class="fas fa-arrow-right ms-1"></i></a>
+        <?php endif; ?>
     </div>
     <div class="overflow-x-auto">
         <table class="fvd-torneos-card__table text-start">
@@ -69,7 +78,7 @@ $uTodos = htmlspecialchars(AppHelpers::dashboard('torneo_gestion', ['action' => 
                     </td>
                     <td class="text-end">
                         <a href="<?= $uTorneo((int)($t['id'] ?? 0)) ?>" class="fvd-torneos-card__panel-link">
-                            Panel <i class="fas fa-chevron-right ms-1"></i>
+                            <?= htmlspecialchars($uTorneoLabel) ?> <i class="fas fa-chevron-right ms-1"></i>
                         </a>
                     </td>
                 </tr>

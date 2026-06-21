@@ -41,6 +41,7 @@ try {
 }
 require_once __DIR__ . '/../lib/OrganizacionDashboardStats.php';
 require_once __DIR__ . '/../lib/EntidadFvdCatalogo.php';
+require_once __DIR__ . '/../lib/app_helpers.php';
 $usuarios_territorio_expr = OrganizacionDashboardStats::usuarioTerritorioCoalesceExpr($pdo);
 
 // ---------- Vista: Detalle de club (con afiliados) ----------
@@ -153,6 +154,41 @@ if ($organizacion_id && ($club_id || $entidad_id)) {
         }
     }
     if ($club && $organizacion) {
+        require_once __DIR__ . '/../config/csrf.php';
+
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['post_action'] ?? '') === 'toggle_afiliado_status') {
+            CSRF::validate();
+            $toggleUserId = (int) ($_POST['user_id'] ?? 0);
+            $returnSexo = strtolower(trim((string) ($_POST['return_sexo'] ?? 'todos')));
+            if (!in_array($returnSexo, ['todos', 'm', 'f'], true)) {
+                $returnSexo = 'todos';
+            }
+            $returnPage = max(1, (int) ($_POST['return_afiliados_page'] ?? 1));
+            $redirectQs = 'index.php?page=organizaciones&id=' . (int) $organizacion['id']
+                . '&club_id=' . (int) ($club['id'] ?? 0)
+                . '&sexo=' . urlencode($returnSexo)
+                . '&afiliados_page=' . $returnPage;
+
+            if ($toggleUserId > 0 && $toggleUserId !== (int) Auth::id()) {
+                [$scopeToggle, $paramsToggle] = ClubHelper::afiliadosMatchSqlAndParams($pdo, $club, (int) ($club['id'] ?? 0));
+                $stToggleChk = $pdo->prepare("SELECT u.status FROM usuarios u WHERE u.id = ? AND {$scopeToggle} LIMIT 1");
+                $stToggleChk->execute(array_merge([$toggleUserId], $paramsToggle));
+                $statusRow = $stToggleChk->fetch(PDO::FETCH_ASSOC);
+                if ($statusRow) {
+                    $pdo->prepare('UPDATE usuarios SET status = IF(COALESCE(status, 1) = 0, 1, 0) WHERE id = ?')
+                        ->execute([$toggleUserId]);
+                    $redirectQs .= '&success=' . urlencode('Estado del afiliado actualizado.');
+                } else {
+                    $redirectQs .= '&error=' . urlencode('Afiliado no encontrado en esta asociación.');
+                }
+            } elseif ($toggleUserId === (int) Auth::id()) {
+                $redirectQs .= '&error=' . urlencode('No puede cambiar su propio estado.');
+            }
+
+            header('Location: ' . $redirectQs);
+            exit;
+        }
+
         $afiliados_page = max(1, (int)($_GET['afiliados_page'] ?? 1));
         require_once __DIR__ . '/../lib/FvdPaginacionCompacta.php';
         $afiliados_per_page = FvdPaginacionCompacta::PER_PAGE_DEFAULT;
@@ -168,13 +204,13 @@ if ($organizacion_id && ($club_id || $entidad_id)) {
             $sexoSql = " AND UPPER(TRIM(COALESCE(CAST(u.sexo AS CHAR), ''))) = 'F'";
         }
 
-        $orderAfiliadosSql = "(CASE WHEN u.status = 0 OR u.status = 'approved' OR u.status = 1 OR TRIM(CAST(u.status AS CHAR)) = '1' THEN 0 ELSE 1 END) ASC, COALESCE(u.created_at, FROM_UNIXTIME(0)) DESC, u.nombre ASC";
+        $orderAfiliadosSql = '(CASE WHEN COALESCE(u.status, 1) = 0 THEN 0 ELSE 1 END) ASC, COALESCE(u.created_at, FROM_UNIXTIME(0)) DESC, u.nombre ASC';
         try {
             $pt = $pdo->query("SHOW TABLES LIKE 'partiresul'");
             if ($pt && $pt->rowCount() > 0) {
                 $fc = $pdo->query("SHOW COLUMNS FROM partiresul WHERE Field = 'fecha_partida'");
                 if ($fc && $fc->fetch(PDO::FETCH_ASSOC)) {
-                    $orderAfiliadosSql = "(CASE WHEN u.status = 0 OR u.status = 'approved' OR u.status = 1 OR TRIM(CAST(u.status AS CHAR)) = '1' THEN 0 ELSE 1 END) ASC, COALESCE((SELECT MAX(pr.fecha_partida) FROM partiresul pr WHERE pr.id_usuario = u.id), '1970-01-01') DESC, COALESCE(u.created_at, FROM_UNIXTIME(0)) DESC, u.nombre ASC";
+                    $orderAfiliadosSql = '(CASE WHEN COALESCE(u.status, 1) = 0 THEN 0 ELSE 1 END) ASC, COALESCE((SELECT MAX(pr.fecha_partida) FROM partiresul pr WHERE pr.id_usuario = u.id), \'1970-01-01\') DESC, COALESCE(u.created_at, FROM_UNIXTIME(0)) DESC, u.nombre ASC';
                 }
             }
         } catch (Throwable $ignored) {
@@ -187,12 +223,37 @@ if ($organizacion_id && ($club_id || $entidad_id)) {
                 SELECT
                     COUNT(*) AS total,
                     SUM(CASE WHEN UPPER(TRIM(COALESCE(CAST(u.sexo AS CHAR), ''))) = 'M' THEN 1 ELSE 0 END) AS hombres,
-                    SUM(CASE WHEN UPPER(TRIM(COALESCE(CAST(u.sexo AS CHAR), ''))) = 'F' THEN 1 ELSE 0 END) AS mujeres
+                    SUM(CASE WHEN UPPER(TRIM(COALESCE(CAST(u.sexo AS CHAR), ''))) = 'F' THEN 1 ELSE 0 END) AS mujeres,
+                    SUM(CASE WHEN COALESCE(u.status, 1) = 0 THEN 1 ELSE 0 END) AS activos,
+                    SUM(CASE WHEN COALESCE(u.status, 1) <> 0 THEN 1 ELSE 0 END) AS inactivos,
+                    SUM(CASE WHEN COALESCE(u.status, 1) = 0 AND UPPER(TRIM(COALESCE(CAST(u.sexo AS CHAR), ''))) = 'M' THEN 1 ELSE 0 END) AS hombres_activos,
+                    SUM(CASE WHEN COALESCE(u.status, 1) = 0 AND UPPER(TRIM(COALESCE(CAST(u.sexo AS CHAR), ''))) = 'F' THEN 1 ELSE 0 END) AS mujeres_activos,
+                    SUM(CASE WHEN COALESCE(u.status, 1) <> 0 AND UPPER(TRIM(COALESCE(CAST(u.sexo AS CHAR), ''))) = 'M' THEN 1 ELSE 0 END) AS hombres_inactivos,
+                    SUM(CASE WHEN COALESCE(u.status, 1) <> 0 AND UPPER(TRIM(COALESCE(CAST(u.sexo AS CHAR), ''))) = 'F' THEN 1 ELSE 0 END) AS mujeres_inactivos
                 FROM usuarios u
                 WHERE {$scopeSql}
             ");
         $stResumen->execute($scopeParams);
-        $afiliados_resumen = $stResumen->fetch(PDO::FETCH_ASSOC) ?: ['total' => 0, 'hombres' => 0, 'mujeres' => 0];
+        $afiliados_resumen = $stResumen->fetch(PDO::FETCH_ASSOC) ?: [
+            'total' => 0, 'hombres' => 0, 'mujeres' => 0,
+            'activos' => 0, 'inactivos' => 0,
+            'hombres_activos' => 0, 'mujeres_activos' => 0,
+            'hombres_inactivos' => 0, 'mujeres_inactivos' => 0,
+        ];
+
+        $selectAfiliadosExtra = '';
+        try {
+            if ($pdo->query("SHOW COLUMNS FROM usuarios LIKE 'numfvd'")->fetch(PDO::FETCH_ASSOC)) {
+                $selectAfiliadosExtra .= ', COALESCE(u.numfvd, 0) AS numfvd';
+            }
+            if ($pdo->query("SHOW COLUMNS FROM usuarios LIKE 'photo_path'")->fetch(PDO::FETCH_ASSOC)) {
+                $selectAfiliadosExtra .= ', u.photo_path';
+            }
+            if ($pdo->query("SHOW COLUMNS FROM usuarios LIKE 'sexo'")->fetch(PDO::FETCH_ASSOC)) {
+                $selectAfiliadosExtra .= ', u.sexo';
+            }
+        } catch (Throwable $ignored) {
+        }
 
         $stmtCount = $pdo->prepare("
                 SELECT COUNT(*)
@@ -205,7 +266,7 @@ if ($organizacion_id && ($club_id || $entidad_id)) {
 
         $offset = ($afiliados_page - 1) * $afiliados_per_page;
         $stmt = $pdo->prepare("
-                SELECT u.id, u.cedula, u.nombre, u.email, u.celular, u.status, u.created_at
+                SELECT u.id, u.cedula, u.nombre, u.email, u.celular, u.status, u.created_at{$selectAfiliadosExtra}
                 FROM usuarios u
                 WHERE {$scopeSql}
                   {$sexoSql}
@@ -225,6 +286,13 @@ if ($organizacion_id && ($club_id || $entidad_id)) {
         if ($afiliados_page > $afiliados_total_pages) {
             $afiliados_page = $afiliados_total_pages;
         }
+
+        require_once __DIR__ . '/../lib/FvdMovimientoTorneoHelper.php';
+        $torneo_activo_afiliados = (int) (FvdMovimientoTorneoHelper::torneoActivoId($pdo) ?? 0);
+        $return_afiliados_url = 'index.php?page=organizaciones&id=' . (int) $organizacion['id']
+            . '&club_id=' . (int) ($club['id'] ?? 0)
+            . '&sexo=' . urlencode($sexo)
+            . '&afiliados_page=' . (int) $afiliados_page;
     }
     if (!$club || !$organizacion) {
         $rid = (int) ($_GET['id'] ?? $organizacion_id ?? 0);

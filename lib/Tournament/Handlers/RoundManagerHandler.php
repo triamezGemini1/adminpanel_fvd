@@ -111,10 +111,26 @@ final class RoundManagerHandler
     {
         try {
             require_once __DIR__ . '/../../Core/TorneoMesaAsignacionResolver.php';
+            require_once __DIR__ . '/../../InscritosHelper.php';
             $pdo = \DB::pdo();
 
+            $stmt = $pdo->prepare('SELECT nombre, rondas, modalidad FROM tournaments WHERE id = ?');
+            $stmt->execute([$torneoId]);
+            $torneo = $stmt->fetch(\PDO::FETCH_ASSOC);
+            if (!$torneo) {
+                $_SESSION['error'] = 'Torneo no encontrado.';
+                header('Location: ' . self::redirectUrlPanel($torneoId, $options));
+                exit;
+            }
+            $total_rondas = (int) ($torneo['rondas'] ?? 0);
+            $modalidad = (int) ($torneo['modalidad'] ?? 0);
+
+            $es_torneo_equipos = ($modalidad === TorneoMesaAsignacionResolver::MODALIDAD_EQUIPOS);
+            $mesaService = TorneoMesaAsignacionResolver::servicioPorModalidad($modalidad);
+            $ultima_ronda = $mesaService->obtenerUltimaRonda($torneoId);
+            $proxima_ronda = $ultima_ronda + 1;
+
             // Solo estatus 1 (confirmado) cuentan para participar en el torneo
-            require_once __DIR__ . '/../../InscritosHelper.php';
             $stmt = $pdo->prepare('SELECT COUNT(*) FROM inscritos WHERE torneo_id = ? AND ' . \InscritosHelper::SQL_WHERE_SOLO_CONFIRMADO);
             $stmt->execute([$torneoId]);
             $num_inscritos = (int) $stmt->fetchColumn();
@@ -124,19 +140,7 @@ final class RoundManagerHandler
                 exit;
             }
 
-            // Obtener torneo para verificar modalidad y nombre
-            $stmt = $pdo->prepare('SELECT nombre, rondas, modalidad FROM tournaments WHERE id = ?');
-            $stmt->execute([$torneoId]);
-            $torneo = $stmt->fetch(\PDO::FETCH_ASSOC);
-            $total_rondas = (int) ($torneo['rondas'] ?? 0);
-            $modalidad = (int) ($torneo['modalidad'] ?? 0);
-
-            $es_torneo_equipos = ($modalidad === TorneoMesaAsignacionResolver::MODALIDAD_EQUIPOS);
-            $mesaService = TorneoMesaAsignacionResolver::servicioPorModalidad($modalidad);
-
             // Verificar que la última ronda esté completa
-            $ultima_ronda = $mesaService->obtenerUltimaRonda($torneoId);
-
             if ($ultima_ronda > 0) {
                 $todas_completas = method_exists($mesaService, 'todasLasMesasCompletas')
                     ? $mesaService->todasLasMesasCompletas($torneoId, $ultima_ronda)
@@ -181,10 +185,7 @@ final class RoundManagerHandler
                 exit;
             }
 
-            $proxima_ronda = $ultima_ronda + 1;
             $msg_no_presentes = '';
-
-            // Antes de generar la 3.ª ronda: marcar como retirados a los no presentes (pendientes sin ninguna partida)
             if ($proxima_ronda === 3) {
                 $marcados_retirados = marcarNoPresentesRetiradosAntesRonda3($torneoId);
                 if ($marcados_retirados > 0) {
@@ -237,6 +238,12 @@ final class RoundManagerHandler
                 }
                 if (! empty($resultado['advertencias_interclub_r1']) && is_array($resultado['advertencias_interclub_r1'])) {
                     $mensaje .= ' ' . implode(' ', array_map('strval', $resultado['advertencias_interclub_r1']));
+                }
+                if ($proxima_ronda === 1) {
+                    $marcadosR1 = \InscritosHelper::marcarVerificadosParticipantesEnRonda($pdo, $torneoId, 1);
+                    if ($marcadosR1 > 0) {
+                        $mensaje .= '. ' . $marcadosR1 . ' participante(s) verificado(s) en ronda 1.';
+                    }
                 }
                 if ($msg_no_presentes !== '') {
                     $mensaje .= '. ' . $msg_no_presentes;

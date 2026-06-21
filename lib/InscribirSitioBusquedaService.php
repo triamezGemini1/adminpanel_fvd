@@ -42,11 +42,15 @@ final class InscribirSitioBusquedaService
         $agregarUsuario = static function (array $persona) use (
             $pdo,
             $torneoId,
+            $clubId,
             &$items,
             &$vistos
         ): bool {
             $uid = (int) ($persona['id'] ?? 0);
             if ($uid <= 0 || isset($vistos[$uid])) {
+                return false;
+            }
+            if ($clubId > 0 && !AsociacionAdminHelper::usuarioPerteneceAClub($pdo, $uid, $clubId)) {
                 return false;
             }
             if (self::usuarioInscritoActivoEnTorneo($pdo, $torneoId, $uid)) {
@@ -146,6 +150,15 @@ final class InscribirSitioBusquedaService
                     ? 'Seleccione el atleta en disponibles para inscribir.'
                     : 'Seleccione un atleta de la lista.',
                 'items' => $items,
+            ];
+        }
+
+        if ($clubId > 0 && ($cedulaDigits !== '' || $userIdParam > 0 || $qNombre !== '')) {
+            return [
+                'success' => true,
+                'ya_inscrito' => false,
+                'mensaje' => 'No hay atletas de su asociación con ese criterio o ya están inscritos.',
+                'items' => [],
             ];
         }
 

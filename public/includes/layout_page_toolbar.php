@@ -3,12 +3,13 @@
  * Barra superior del área de contenido: búsqueda global (no en header).
  * Requiere variables del layout: $layout_show_page_search, $layout_toolbar_mi_org (opcional).
  */
-if (empty($layout_show_page_search)) {
+$toolbar_mi_org = (isset($layout_toolbar_mi_org) && is_array($layout_toolbar_mi_org)) ? $layout_toolbar_mi_org : null;
+if (empty($layout_show_page_search) && !$toolbar_mi_org) {
     return;
 }
-$toolbar_mi_org = (isset($layout_toolbar_mi_org) && is_array($layout_toolbar_mi_org)) ? $layout_toolbar_mi_org : null;
 ?>
 <div class="fvd-page-toolbar-row<?= $toolbar_mi_org ? ' fvd-page-toolbar-row--with-logo' : '' ?>">
+    <?php if (!empty($layout_show_page_search)): ?>
     <div class="fvd-page-toolbar-search search-box">
         <label for="topbarSearchInput" class="form-label fvd-page-toolbar-search__label mb-1">Buscar</label>
         <div class="input-group shadow-sm">
@@ -23,6 +24,7 @@ $toolbar_mi_org = (isset($layout_toolbar_mi_org) && is_array($layout_toolbar_mi_
                    autocomplete="off">
         </div>
     </div>
+    <?php endif; ?>
     <?php if ($toolbar_mi_org): ?>
     <div class="fvd-page-toolbar-logo" title="<?= htmlspecialchars((string) ($toolbar_mi_org['nombre'] ?? '')) ?>">
         <?php if (!empty($toolbar_mi_org['url'])): ?>
