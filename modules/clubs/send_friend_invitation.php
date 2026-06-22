@@ -64,7 +64,7 @@ try {
     }
     
     // Generar URL de registro con club_id
-    $app_url = $_ENV['APP_URL'] ?? 'http://localhost/mistorneos_fvd';
+    $app_url = $_ENV['APP_URL'] ?? 'http://localhost/adminpanel_fvd';
     $register_url = AppHelpers::url("register_by_club.php?club_id=") . $club_id;
     
     // Generar mensaje de invitación

@@ -1,7 +1,7 @@
-# MisTorneos FVD — public/ (https://laestaciondeldominohoy.com/mistorneos_fvd/public/)
+# Admin panel FVD — public/ (https://laestaciondeldominohoy.com/adminpanel_fvd/public/)
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    RewriteBase /mistorneos_fvd/public/
+    RewriteBase /adminpanel_fvd/public/
 
     RewriteCond %{HTTPS} off
     RewriteCond %{HTTP_HOST} !^localhost(:\d+)?$ [NC]

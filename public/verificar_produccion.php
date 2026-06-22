@@ -1,7 +1,7 @@
 ﻿<?php
 /**
  * Script de verificación para producción
- * Acceder: https://laestaciondeldominohoy.com/mistorneos_fvd/public/verificar_produccion.php
+ * Acceder: https://laestaciondeldominohoy.com/adminpanel_fvd/public/verificar_produccion.php
  * 
  * IMPORTANTE: Eliminar o proteger este archivo después del deploy
  */
@@ -105,7 +105,7 @@ foreach ($cssFiles as $rel) {
 }
 $checks['Ruta web public (BASE)'] = [
     'ok' => $webPath !== '' && str_contains($webPath, 'public'),
-    'msg' => $webPath !== '' ? $webPath : 'vacía — definir BASE_PATH=/mistorneos_fvd/public/ en .env',
+    'msg' => $webPath !== '' ? $webPath : 'vacía — definir BASE_PATH=/adminpanel_fvd/public/ en .env',
 ];
 $checks['URL_BASE definido'] = [
     'ok' => defined('URL_BASE') && URL_BASE !== '' && URL_BASE !== '/',
@@ -115,7 +115,7 @@ $integralRoot = class_exists('Env', false) ? trim((string) Env::get('INTEGRAL_WE
 $checks['INTEGRAL_WEB_ROOT (.env)'] = [
     'ok' => $integralRoot === '' || str_contains((string) URL_BASE, trim($integralRoot, '/')),
     'msg' => $integralRoot === ''
-        ? 'no definido (correcto en standalone /mistorneos_fvd/public/)'
+        ? 'no definido (correcto en standalone /adminpanel_fvd/public/)'
         : ($integralRoot . ' — quitar en standalone si la app no está bajo mistorneos_fvd1/'),
 ];
 $appUrlEnv = class_exists('Env', false) ? trim((string) Env::get('APP_URL', '')) : '';

@@ -1,7 +1,7 @@
 <?php
 /**
  * Configuración de Desarrollo
- * Usa variables de entorno (.env). base_url vacía = auto (localhost → /mistorneos_fvd).
+ * Usa variables de entorno (.env). base_url vacía = auto (localhost → /adminpanel_fvd).
  *
  * NOTA: Para búsqueda de personas en desarrollo, necesitas tener
  * una copia local de la tabla dbo.persona en la base de datos fvdadmin
@@ -48,7 +48,7 @@ return [
     'environment' => 'development',
   ],
   'whatsapp' => [
-    'base_url' => $env('APP_URL', 'http://localhost/mistorneos_fvd'),
+    'base_url' => $env('APP_URL', 'http://localhost/adminpanel_fvd'),
   ],
 ];
 

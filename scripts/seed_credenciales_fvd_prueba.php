@@ -209,6 +209,6 @@ foreach ($cuentas as $cuenta) {
 echo str_repeat('=', 60) . "\n";
 echo "Contraseña (todos): {$passwordPlano}\n";
 $loginPath = $root . '/public/login.php';
-echo "Login: http://localhost/mistorneos_fvd/public/login.php\n";
+echo "Login: http://localhost/adminpanel_fvd/public/login.php\n";
 echo "       (o la URL base de tu instalación WAMP + /public/login.php)\n";
 echo str_repeat('=', 60) . "\n";

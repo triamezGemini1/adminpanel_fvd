@@ -199,7 +199,7 @@ class InvitationPDFGenerator {
      * Genera HTML para invitación al club
      */
     private static function generateClubInvitationHTML(array $club_data, ?array $admin_data): string {
-        $app_url = $_ENV['APP_URL'] ?? 'http://localhost/mistorneos_fvd';
+        $app_url = $_ENV['APP_URL'] ?? 'http://localhost/adminpanel_fvd';
         $invitation_link = AppHelpers::url("register_by_club.php?club_id=") . $club_data['id'];
         $logo_path = self::getLogoPath($club_data['logo'] ?? null);
         

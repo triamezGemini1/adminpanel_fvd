@@ -41,7 +41,7 @@ class AppHelpers {
 
     /**
      * En instalación standalone FVD, reemplaza rutas legacy (pruebas, mistorneos_beta, monorepo)
-     * por /mistorneos_fvd/public/.
+     * por /adminpanel_fvd/public/.
      */
     public static function canonicalizeStandalonePublicPath(string $path): string
     {
@@ -57,7 +57,7 @@ class AppHelpers {
 
         $canonical = class_exists('FvdConfig', false)
             ? self::normalizePublicWebPath(FvdConfig::BASE_PATH)
-            : '/mistorneos_fvd/public/';
+            : '/adminpanel_fvd/public/';
 
         $legacyPrefixes = [
             '/pruebas/public/',
@@ -159,7 +159,7 @@ class AppHelpers {
             return self::canonicalizeStandalonePublicPath($detected);
         }
 
-        $fallback = class_exists('FvdConfig', false) ? FvdConfig::BASE_PATH : '/mistorneos_fvd/public/';
+        $fallback = class_exists('FvdConfig', false) ? FvdConfig::BASE_PATH : '/adminpanel_fvd/public/';
         return self::canonicalizeStandalonePublicPath($fallback);
     }
 
@@ -175,8 +175,10 @@ class AppHelpers {
         if (str_contains($lower, 'mistorneos_fvd1') && !str_contains($lower, '/' . self::getProjectFolder() . '/')) {
             $issues[] = 'contiene mistorneos_fvd1 (monorepo) fuera de la app standalone';
         }
-        if (preg_match('#/mistorneos/public#', $lower) && !preg_match('#/mistorneos_fvd/public#', $lower)) {
-            $issues[] = 'usa ruta antigua /mistorneos/public (debe ser /mistorneos_fvd/public)';
+        if (preg_match('#/adminpanel_fvd/public#', $lower) || preg_match('#/mistorneos_fvd/public#', $lower)) {
+            // ok — instalaciones coexistiendo en el mismo dominio
+        } elseif (preg_match('#/mistorneos/public#', $lower)) {
+            $issues[] = 'usa ruta antigua /mistorneos/public (debe ser /adminpanel_fvd/public o /mistorneos_fvd/public)';
         }
         if (preg_match('#/public/public/#', $lower)) {
             $issues[] = 'doble /public/public/ en la URL';
@@ -209,12 +211,12 @@ class AppHelpers {
     
     /**
      * Obtiene la URL base de la aplicación (raíz del proyecto, sin /public).
-     * Detecta automáticamente localhost vs producción: en localhost usa /mistorneos_fvd
+     * Detecta automáticamente localhost vs producción: en localhost usa /adminpanel_fvd
      * si APP_URL no está definida; en producción se recomienda definir APP_URL en .env.
      */
     public static function getProjectFolder(): string
     {
-        return class_exists('FvdConfig', false) ? FvdConfig::APP_FOLDER : 'mistorneos_fvd';
+        return class_exists('FvdConfig', false) ? FvdConfig::APP_FOLDER : 'adminpanel_fvd';
     }
 
     /**
@@ -636,8 +638,8 @@ class AppHelpers {
             }
         }
 
-        $fallback = class_exists('FvdConfig', false) ? rtrim(FvdConfig::BASE_PATH, '/') : '/mistorneos_fvd/public';
-        $cached = ($fallback !== '' && $fallback !== '/') ? $fallback : '/mistorneos_fvd/public';
+        $fallback = class_exists('FvdConfig', false) ? rtrim(FvdConfig::BASE_PATH, '/') : '/adminpanel_fvd/public';
+        $cached = ($fallback !== '' && $fallback !== '/') ? $fallback : '/adminpanel_fvd/public';
         return $cached;
     }
 
@@ -682,7 +684,7 @@ class AppHelpers {
             return rtrim($web, '/') . '/';
         }
 
-        $fallback = class_exists('FvdConfig', false) ? FvdConfig::BASE_PATH : '/mistorneos_fvd/public/';
+        $fallback = class_exists('FvdConfig', false) ? FvdConfig::BASE_PATH : '/adminpanel_fvd/public/';
         return self::canonicalizeStandalonePublicPath($fallback);
     }
 

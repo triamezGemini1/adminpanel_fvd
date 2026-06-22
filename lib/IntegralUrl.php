@@ -97,7 +97,7 @@ final class IntegralUrl
             return self::$ctx;
         }
 
-        $appFolder = class_exists('FvdConfig', false) ? FvdConfig::APP_FOLDER : 'mistorneos_fvd';
+        $appFolder = class_exists('FvdConfig', false) ? FvdConfig::APP_FOLDER : 'adminpanel_fvd';
         $webRootSeg = self::detectWebRootSegment();
         $currentPublic = self::detectCurrentPublicPathFromScript();
 
@@ -262,7 +262,7 @@ final class IntegralUrl
 
     private static function detectWebRootSegment(): string
     {
-        $appFolder = class_exists('FvdConfig', false) ? FvdConfig::APP_FOLDER : 'mistorneos_fvd';
+        $appFolder = class_exists('FvdConfig', false) ? FvdConfig::APP_FOLDER : 'adminpanel_fvd';
         $currentPublic = self::detectCurrentPublicPathFromScript();
 
         $haystack = implode(' ', array_filter([

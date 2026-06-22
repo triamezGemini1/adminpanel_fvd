@@ -150,8 +150,9 @@ foreach ($storage_dirs as $d) {
 echo "✓ Copiados $count archivos\n";
 echo "\n✅ Paquete creado en: PROD_MISTORNEOS\n";
 echo "\nInstrucciones para producción:\n";
-echo "1. Subir el contenido de PROD_MISTORNEOS al servidor\n";
-echo "2. Copiar config/env.production.example a .env\n";
-echo "3. Editar .env con credenciales de BD y APP_URL\n";
-echo "4. Ejecutar migraciones SQL necesarias\n";
-echo "5. Verificar permisos de carpetas upload/ y storage/\n";
+echo "1. Subir el contenido de PROD_MISTORNEOS a public_html/adminpanel_fvd/\n";
+echo "2. URL: https://laestaciondeldominohoy.com/adminpanel_fvd/public/\n";
+echo "3. Copiar .env.production.example a .env\n";
+echo "4. Editar .env con credenciales de BD y APP_URL\n";
+echo "5. Ejecutar migraciones SQL necesarias\n";
+echo "6. Verificar permisos de carpetas upload/ y storage/\n";

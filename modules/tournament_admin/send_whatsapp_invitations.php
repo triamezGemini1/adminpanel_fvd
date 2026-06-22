@@ -58,7 +58,7 @@ foreach ($usuarios as $usuario) {
     }
     
     // Generar link de inscripción pública
-    $app_url = $_ENV['APP_URL'] ?? 'http://localhost/mistorneos_fvd';
+    $app_url = $_ENV['APP_URL'] ?? 'http://localhost/adminpanel_fvd';
     $inscripcion_link = AppHelpers::url("tournament_register.php?torneo_id=") . $torneo_id . "&user_id=" . $usuario['id'];
     
     // Formatear teléfono

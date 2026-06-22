@@ -1,8 +1,11 @@
-# Despliegue — adminpanel_fvd en laestaciondeldomino.com
+# Despliegue — adminpanel_fvd en laestaciondeldominohoy.com
 
-**Servidor:** `html_public/adminpanel_fvd`  
-**URL de acceso:** `https://laestaciondeldomino.com/adminpanel_fvd/public/`  
-*(Ajuste `APP_URL` y `BASE_PATH` si el dominio o la carpeta pública difieren en cPanel.)*
+**Servidor:** `public_html/adminpanel_fvd`  
+**URL de acceso:** `https://laestaciondeldominohoy.com/adminpanel_fvd/public/`  
+**Base de datos:** `mistorneos_fvd` (compartida con el portal `mistorneos_fvd`)
+
+El portal público sigue en `https://laestaciondeldominohoy.com/mistorneos_fvd/public/`.  
+Este panel administrativo vive en su propia carpeta y no reemplaza al portal.
 
 ---
 
@@ -14,8 +17,6 @@ git status
 git log -1
 ```
 
-El commit de release debe estar en `main` antes de subir archivos.
-
 ---
 
 ## 2. Generar paquete limpio (sin .env ni caché)
@@ -24,22 +25,29 @@ El commit de release debe estar en `main` antes de subir archivos.
 php scripts/empaquetar_produccion.php
 ```
 
-Se crea la carpeta **`PROD_MISTORNEOS/`** con todo el proyecto listo para FTP.
+Se crea la carpeta **`PROD_MISTORNEOS/`**. Para ZIP:
 
-Subir **el contenido** de `PROD_MISTORNEOS/` (no la carpeta contenedora) a:
+```powershell
+$fecha = Get-Date -Format "yyyyMMdd"
+Compress-Archive -Path "dist\_staging\adminpanel_fvd" -DestinationPath "dist\adminpanel_fvd_produccion_$fecha.zip"
+```
+
+*(Copiar `PROD_MISTORNEOS` a `dist\_staging\adminpanel_fvd` antes de comprimir.)*
+
+Subir **el contenido** de la carpeta empaquetada a:
 
 ```
-html_public/adminpanel_fvd/
+public_html/adminpanel_fvd/
 ```
 
-Estructura esperada en el servidor:
+Estructura esperada:
 
 ```
-html_public/adminpanel_fvd/
+public_html/adminpanel_fvd/
 ├── config/
 ├── lib/
 ├── modules/
-├── public/          ← Document root recomendado apuntando aquí
+├── public/          ← document root de la app
 ├── sql/
 ├── storage/
 ├── upload/
@@ -53,81 +61,81 @@ html_public/adminpanel_fvd/
 
 Copiar `.env.production.example` → `.env` en la raíz del proyecto en el servidor.
 
-Valores mínimos para esta ruta:
-
 ```ini
 APP_ENV=production
 APP_DEBUG=false
-APP_URL=https://laestaciondeldomino.com/adminpanel_fvd
+APP_URL=https://laestaciondeldominohoy.com/adminpanel_fvd
 BASE_PATH=/adminpanel_fvd/public/
 FORCE_HTTPS=true
+
+FVD_ADMIN_ENABLED=true
+FVD_INSTITUTIONAL_ONLY=true
 
 DB_HOST=localhost
 DB_DATABASE=mistorneos_fvd
 DB_USERNAME=...
-DB_PASSWORD=...
+DB_PASSWORD="..."
 
-SESSION_NAME=mistorneos_fvd_session
-CSRF_KEY=...32_caracteres_aleatorios...
+SESSION_NAME=adminpanel_fvd_session
+SESSION_COOKIE_DOMAIN=.laestaciondeldominohoy.com
+CSRF_KEY=...32_caracteres...
+APP_KEY=...64_caracteres...
 ```
 
-Verificar que `config/bootstrap.php` cargue `.env` y use `config/config.production.php` cuando `APP_ENV=production`.
+**Importante:** `SESSION_NAME` distinto al del portal (`mistorneos_fvd_session`) para no mezclar sesiones en el mismo dominio.
+
+Valores con espacios entre comillas: `MAIL_FROM_NAME="La Estacion del Domino"`
 
 ---
 
-## 4. Migraciones SQL (ejecutar en phpMyAdmin o CLI)
+## 4. Permisos en el servidor
 
-En orden, si aún no existen en producción:
+Tras extraer el ZIP, corregir permisos (error típico: `Permission denied` en `lib/`):
+
+```text
+Carpetas: 755
+Archivos: 644
+storage/   775
+upload/    775
+```
+
+---
+
+## 5. Migraciones SQL
+
+Ejecutar en la BD `mistorneos_fvd` si aún no existen:
 
 | Archivo | Descripción |
 |---------|-------------|
-| `sql/create_movimiento_torneo.sql` | Movimientos asociación (si falta) |
 | `sql/create_reportes_pago_asociacion.sql` | Pagos consolidados asociación |
 | `sql/alter_reportes_pago_asociacion_tasa.sql` | Tasa BCV en pagos |
 | `sql/create_gastos_torneo.sql` | Registro de egresos del torneo |
 | `sql/alter_gastos_torneo_add_tipo.sql` | Columna `tipo` en gastos |
 
-Opcional (datos ya jugados):
-
-```powershell
-php scripts/backfill_verificar_participantes_torneos.php
-php scripts/migrate_reportes_pago_asociacion.php
-```
-
----
-
-## 5. Permisos en el servidor
-
-```text
-storage/          755 (escritura PHP)
-storage/cache/    755
-storage/logs/     755
-upload/           755
-public/upload/    755
-```
-
 ---
 
 ## 6. Comprobaciones post-despliegue
 
-1. Login admin general: `/adminpanel_fvd/public/login.php`
-2. Panel → Supervisión (afiliaciones / carnets / traspasos)
-3. Finanzas → Registro de gastos y Resultado del evento
-4. Generar ronda 1 en un torneo de prueba (verificación de participantes)
-5. `public/verificar_produccion.php` (si existe) o revisar logs en `storage/logs/`
+1. Login: `https://laestaciondeldominohoy.com/adminpanel_fvd/public/login.php`
+2. Home: `.../public/index.php?page=home`
+3. Panel → Supervisión (afiliaciones / carnets / traspasos)
+4. Finanzas → Registro de gastos
+5. `public/verificar_produccion.php` (diagnóstico rápido)
 
 ---
 
-## 7. Qué NO subir
+## 7. Desarrollo local (WAMP)
+
+```
+http://localhost/adminpanel_fvd/public/
+```
+
+Copiar `.env.example` → `.env` con `APP_URL=http://localhost/adminpanel_fvd` si hace falta.
+
+---
+
+## 8. Qué NO subir
 
 - `.env`, `.env.local`, `.git/`
-- `storage/cache/*` (caché local, p. ej. tasa BCV)
-- `PROD_MISTORNEOS/` (solo es copia de empaquetado)
-- `_LEGACY_RAW/`, archivos `debug_*`, `test_*`
-
----
-
-## 8. Rollback
-
-Conservar copia ZIP del directorio anterior en el servidor antes de reemplazar.  
-En Git local: `git checkout <commit_anterior>` y volver a empaquetar.
+- `storage/cache/*`
+- `PROD_MISTORNEOS/`, `dist/*.zip`

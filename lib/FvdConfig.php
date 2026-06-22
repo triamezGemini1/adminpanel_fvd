@@ -54,10 +54,10 @@ final class FvdConfig
         return filter_var($raw, FILTER_VALIDATE_BOOLEAN);
     }
 
-    /** Carpeta del proyecto bajo el document root (WAMP: /mistorneos_fvd). */
-    public const APP_FOLDER = 'mistorneos_fvd';
+    /** Carpeta del proyecto bajo el document root (WAMP: /adminpanel_fvd). */
+    public const APP_FOLDER = 'adminpanel_fvd';
 
-    public const BASE_PATH = '/mistorneos_fvd/public/';
+    public const BASE_PATH = '/adminpanel_fvd/public/';
 
     public static function localAppUrl(): string
     {

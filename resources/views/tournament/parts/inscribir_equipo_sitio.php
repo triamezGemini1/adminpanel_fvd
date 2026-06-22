@@ -19,7 +19,7 @@ $etiqueta_equipo = $es_parejas ? 'Pareja' : 'Equipo';
 $etiqueta_equipos = $es_parejas ? 'Parejas' : 'Equipos';
 
 /** Base URL hacia public/api/ — obligatoria para buscar_jugador, obtener_equipo, eliminar_equipo */
-$api_base_path = (function_exists('AppHelpers') ? AppHelpers::getPublicPath() : '/mistorneos_fvd/public/') . 'api/';
+$api_base_path = (function_exists('AppHelpers') ? AppHelpers::getPublicPath() : '/adminpanel_fvd/public/') . 'api/';
 
 // Determinar si el torneo ya inició (tiene rondas)
 $torneo_iniciado = false;

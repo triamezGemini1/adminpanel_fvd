@@ -25,7 +25,7 @@ if (!function_exists('fvd_detect_install_slug')) {
             parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: '',
         ]));
 
-        if (preg_match('#/(mistorneos_[a-z0-9_-]+)(?:/|$)#i', $haystack, $m)) {
+        if (preg_match('#/(mistorneos_[a-z0-9_-]+|adminpanel_fvd)(?:/|$)#i', $haystack, $m)) {
             $slug = strtolower($m[1]);
 
             return $slug;
@@ -51,7 +51,7 @@ if (!function_exists('fvd_session_cookie_path')) {
         }
 
         $slug = fvd_detect_install_slug();
-        if ($slug !== 'default' && str_starts_with($slug, 'mistorneos_')) {
+        if ($slug !== 'default' && (str_starts_with($slug, 'mistorneos_') || $slug === 'adminpanel_fvd')) {
             return '/' . $slug . '/';
         }
 

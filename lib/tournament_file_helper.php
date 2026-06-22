@@ -90,7 +90,7 @@ class TournamentFileHelper {
         $host = rtrim($host, '.');
         
         // Construir la URL base
-        $folder = class_exists('FvdConfig') ? FvdConfig::APP_FOLDER : 'mistorneos_fvd';
+        $folder = class_exists('FvdConfig') ? FvdConfig::APP_FOLDER : 'adminpanel_fvd';
         return $protocol . '://' . $host . '/' . $folder;
     }
     

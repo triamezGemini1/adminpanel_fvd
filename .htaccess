@@ -1,7 +1,7 @@
-# MisTorneos FVD — raíz del proyecto (public_html/mistorneos_fvd/)
+# Admin panel FVD — raíz del proyecto (public_html/adminpanel_fvd/)
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    RewriteBase /mistorneos_fvd/
+    RewriteBase /adminpanel_fvd/
 
     RewriteRule ^\.env - [F,L]
     RewriteRule ^config/ - [F,L]
@@ -9,6 +9,6 @@
     RewriteRule ^database/ - [F,L]
     RewriteRule ^scripts/ - [F,L]
 
-    RewriteCond %{REQUEST_URI} !^/mistorneos_fvd/public/
+    RewriteCond %{REQUEST_URI} !^/adminpanel_fvd/public/
     RewriteRule ^(.*)$ public/$1 [L]
 </IfModule>

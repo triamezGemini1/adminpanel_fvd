@@ -11,7 +11,7 @@ class WhatsAppSender {
      */
     public static function generateInvitationMessage(array $data): string {
         // MENSAJE CON TOKEN (Sistema nuevo)
-        $base_url = rtrim(class_exists('FvdConfig') ? FvdConfig::resolvePublicUrl() : (class_exists('AppHelpers') ? AppHelpers::getPublicUrl() : 'http://localhost/mistorneos_fvd/public'), '/') . '/';
+        $base_url = rtrim(class_exists('FvdConfig') ? FvdConfig::resolvePublicUrl() : (class_exists('AppHelpers') ? AppHelpers::getPublicUrl() : 'http://localhost/adminpanel_fvd/public'), '/') . '/';
         
         $url_sistema = $base_url;
         $url_login = $url_sistema . "modules/invitations/inscripciones/login.php";
@@ -425,7 +425,7 @@ class WhatsAppSender {
             // Último fallback: detectar producción
             $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
             $protocol = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http';
-            $folder = class_exists('FvdConfig') ? FvdConfig::APP_FOLDER : 'mistorneos_fvd';
+            $folder = class_exists('FvdConfig') ? FvdConfig::APP_FOLDER : 'adminpanel_fvd';
             return $protocol . '://' . $host . '/' . $folder;
         }
     }

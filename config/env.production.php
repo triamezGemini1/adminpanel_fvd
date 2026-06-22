@@ -16,8 +16,8 @@ return [
     // ============================================
     'APP_ENV' => 'production',
     'APP_DEBUG' => false,
-    'APP_URL' => 'https://laestaciondeldominohoy.com/mistorneos_fvd',
-    'BASE_PATH' => '/mistorneos_fvd/public/',
+    'APP_URL' => 'https://laestaciondeldominohoy.com/adminpanel_fvd',
+    'BASE_PATH' => '/adminpanel_fvd/public/',
     
     // ============================================
     // BASE DE DATOS PRINCIPAL - MISTORNEOS

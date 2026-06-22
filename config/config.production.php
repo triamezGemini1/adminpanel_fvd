@@ -1,7 +1,7 @@
 <?php
 /**
  * Configuración de Producción
- * laestaciondeldominohoy.com - public_html/mistorneos_fvd/
+ * laestaciondeldominohoy.com - public_html/adminpanel_fvd/
  * BD principal: mistorneos_fvd (o laestaci1_mistorneos según cPanel)
  * BD auxiliar: laestaci1_fvdadmin (tabla dbo.persona)
  */
@@ -44,18 +44,18 @@ return [
     ],
 
     'security' => [
-        'session_name' => 'mistorneos_fvd_session_prod',
+        'session_name' => 'adminpanel_fvd_session_prod',
         'csrf_key' => 'replace_with_random_32_chars_production',
         'password_algo' => PASSWORD_DEFAULT,
     ],
 
     'app' => [
-        'base_url' => $envValue('APP_URL', 'https://laestaciondeldominohoy.com/mistorneos_fvd/'),
+        'base_url' => $envValue('APP_URL', 'https://laestaciondeldominohoy.com/adminpanel_fvd/'),
         'debug' => false,
         'environment' => 'production',
     ],
 
     'whatsapp' => [
-        'base_url' => 'https://laestaciondeldominohoy.com/mistorneos_fvd',
+        'base_url' => 'https://laestaciondeldominohoy.com/adminpanel_fvd',
     ],
 ];

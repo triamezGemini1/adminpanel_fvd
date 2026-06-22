@@ -23,7 +23,7 @@ if (!function_exists('core_favicon_path')) {
         if (class_exists('FvdConfig', false)) {
             return rtrim(FvdConfig::BASE_PATH, '/') . '/favicon.png';
         }
-        return '/mistorneos_fvd/public/favicon.png';
+        return '/adminpanel_fvd/public/favicon.png';
     }
 }
 $favicon_href = core_favicon_path();

@@ -73,7 +73,7 @@ try {
         $mensaje .= "📖 *MANUAL DE USUARIO*\n";
         $mensaje .= "━━━━━━━━━━━━━━━━━━\n\n";
         $mensaje .= "📚 Consulta el manual completo con todas las funcionalidades:\n";
-        $app_url = $_ENV['APP_URL'] ?? 'http://localhost/mistorneos_fvd';
+        $app_url = $_ENV['APP_URL'] ?? 'http://localhost/adminpanel_fvd';
         $manual_url = rtrim($app_url, '/') . '/manuales_web/manual_usuario.php';
         $mensaje .= $manual_url . "\n\n";
         $mensaje .= "⚠️ *Nota:* El manual solo está disponible para usuarios registrados. Debes iniciar sesión para acceder.\n\n";

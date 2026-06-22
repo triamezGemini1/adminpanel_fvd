@@ -20,7 +20,7 @@ if ($header_asset_base === null || $header_asset_base === '') {
         $header_asset_base = AppHelpers::getPublicWebPath();
     }
     if ($header_asset_base === '') {
-        $header_asset_base = class_exists('FvdConfig', false) ? rtrim(FvdConfig::BASE_PATH, '/') : '/mistorneos_fvd/public';
+        $header_asset_base = class_exists('FvdConfig', false) ? rtrim(FvdConfig::BASE_PATH, '/') : '/adminpanel_fvd/public';
     }
 }
 $header_asset_base = rtrim((string) $header_asset_base, '/');

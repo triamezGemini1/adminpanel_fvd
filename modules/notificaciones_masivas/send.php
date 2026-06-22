@@ -129,10 +129,10 @@ if ($torneo_id > 0) {
             $organizacion_nombre = trim($row['organizacion_nombre'] ?? '');
             $logo_path = trim($row['logo_path'] ?? '');
             if ($logo_path !== '') {
-                $base = function_exists('app_base_url') ? app_base_url() : ($_ENV['APP_URL'] ?? 'http://localhost/mistorneos_fvd');
+                $base = function_exists('app_base_url') ? app_base_url() : ($_ENV['APP_URL'] ?? 'http://localhost/adminpanel_fvd');
                 $url_logo = AppHelpers::imageUrl($logo_path);
             }
-            $base = function_exists('app_base_url') ? app_base_url() : ($_ENV['APP_URL'] ?? 'http://localhost/mistorneos_fvd');
+            $base = function_exists('app_base_url') ? app_base_url() : ($_ENV['APP_URL'] ?? 'http://localhost/adminpanel_fvd');
             $url_inscripcion = AppHelpers::url('tournament_register.php', ['torneo_id' => $torneo_id]);
         }
     } catch (Exception $e) {}

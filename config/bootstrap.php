@@ -3,7 +3,7 @@ if (!defined('APP_BOOTSTRAPPED')) {
     define('APP_BOOTSTRAPPED', true);
 }
 
-/** Raíz real del proyecto (mistorneos_fvd), independiente del host o monorepo padre. */
+/** Raíz real del proyecto (adminpanel_fvd), independiente del host o monorepo padre. */
 if (!defined('APP_ROOT')) {
     define('APP_ROOT', dirname(__DIR__));
 }
@@ -122,7 +122,7 @@ if ($is_web_request && $is_localhost && $is_https && !$is_production && !headers
 // =================================================================
 // URL_BASE: ruta de la aplicación (subcarpeta en producción)
 // =================================================================
-// Producción FVD: BASE_PATH=/mistorneos_fvd/public/ en .env (véase config/env.production.php).
+// Producción FVD: BASE_PATH=/adminpanel_fvd/public/ en .env (véase config/env.production.php).
 // Todas las redirecciones y enlaces deben usar: header("Location: " . URL_BASE . "index.php?page=...");
 if (!defined('URL_BASE')) {
     $url_base_path = class_exists('AppHelpers', false) && method_exists('AppHelpers', 'resolveUrlBasePath')
