@@ -66,7 +66,8 @@ if ($clubAcceso !== null && $clubContextId < 1) {
 }
 $clubesOrganizacion = [];
 if ($esAdmin) {
-    $clubesOrganizacion = AsociacionAdminHelper::listarClubesActivosPorOrganizacion($pdo);
+    // Admin general en panel asoc: no filtrar por código de organización.
+    $clubesOrganizacion = AsociacionAdminHelper::listarClubesActivosParaPanelAdminGral($pdo);
 }
 $q = trim((string) ($_GET['q'] ?? ''));
 $filtro = trim((string) ($_GET['filtro'] ?? 'todos'));

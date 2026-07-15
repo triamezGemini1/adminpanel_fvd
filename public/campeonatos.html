@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1c2c">
+  <title>Campeonatos · FVD v2</title>
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/campeonatos.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">FVD <span>Campeonatos v2</span></div>
+      <div class="header-actions">
+        <div id="user-chip" class="user-chip" aria-live="polite"></div>
+        <a href="index.html" class="ghost" style="text-decoration:none;padding:0.55rem 0.9rem;border:1px solid var(--line);border-radius:8px;color:var(--ink);font-size:0.85rem;">Inicio</a>
+        <a href="solicitudes.html" class="ghost" style="text-decoration:none;padding:0.55rem 0.9rem;border:1px solid var(--line);border-radius:8px;color:var(--ink);font-size:0.85rem;">Solicitudes</a>
+        <button type="button" id="btn-logout" class="ghost">Salir</button>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <section id="gate-login" class="login-wrap" hidden>
+        <h1>Sesión requerida</h1>
+        <p>Inicie sesión para operar campeonatos e inscripciones.</p>
+        <div class="form-actions">
+          <a href="index.html"><button type="button">Ir a login</button></a>
+        </div>
+        <p id="gate-msg" class="msg error" role="status"></p>
+      </section>
+
+      <section id="camp-panel" class="camp-page" hidden>
+        <div class="camp-toolbar">
+          <h1>Operaciones y torneos</h1>
+          <div class="camp-stats" aria-label="Resumen">
+            <div class="camp-stat"><strong id="st-abiertos">0</strong>abiertos</div>
+            <div class="camp-stat"><strong id="st-cerrados">0</strong>cerrados</div>
+            <div class="camp-stat"><strong id="st-finalizados">0</strong>finalizados</div>
+          </div>
+          <p id="camp-msg" class="msg" role="status"></p>
+        </div>
+
+        <div class="camp-panel">
+          <div class="camp-panel-head">
+            <h2>Campeonatos</h2>
+            <form class="camp-filters" id="filter-form">
+              <select id="filtro-estatus" name="estatus" aria-label="Estatus">
+                <option value="todos">Todos</option>
+                <option value="abiertos" selected>Abiertos</option>
+                <option value="cerrados">Cerrados</option>
+                <option value="finalizados">Finalizados</option>
+              </select>
+              <button type="submit">Filtrar</button>
+            </form>
+          </div>
+          <div class="camp-scroll" id="torneos-scroll">
+            <table class="camp-table" aria-label="Listado de campeonatos">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Nombre</th>
+                  <th>Fecha</th>
+                  <th>Categoría</th>
+                  <th>Cupos</th>
+                  <th>Inscritos</th>
+                  <th>Estatus</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="torneos-tbody">
+                <tr><td colspan="8" class="empty-dash" style="text-align:center;padding:1rem;">Cargando…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="camp-panel" style="display:flex;flex-direction:column;">
+          <div class="camp-panel-head">
+            <h2 id="inscritos-title">Inscritos</h2>
+            <button type="button" id="btn-inscribir" class="btn-ok" disabled>Inscribir atleta</button>
+          </div>
+          <div class="camp-scroll" id="inscritos-scroll" style="flex:1;">
+            <table class="camp-table" aria-label="Inscritos del campeonato">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Nombre</th>
+                  <th>Cédula</th>
+                  <th>Categoría</th>
+                  <th>Estatus</th>
+                </tr>
+              </thead>
+              <tbody id="inscritos-tbody">
+                <tr><td colspan="5" class="empty-dash" style="text-align:center;padding:1rem;">Seleccione un campeonato</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="camp-panel-head" style="border-top:1px solid var(--line);border-bottom:none;">
+            <h2>Bitácora de inscripciones</h2>
+          </div>
+          <div class="camp-scroll" style="max-height:160px;">
+            <ul class="bitacora-list" id="bitacora-list">
+              <li class="empty-dash">Sin movimientos aún.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Única instancia dialog -->
+  <dialog id="insc-dialog" aria-labelledby="insc-dialog-title">
+    <form id="insc-form">
+      <h3 id="insc-dialog-title">Inscribir atleta</h3>
+      <p id="insc-dialog-summary" style="margin:0 0 0.75rem;color:var(--ink-muted);font-size:0.85rem;"></p>
+      <input type="hidden" id="dialog-torneo-id" name="torneo_id" value="">
+      <label for="dialog-atleta-id">ID de atleta (usuarios.id)</label>
+      <input id="dialog-atleta-id" name="atleta_id" type="number" min="1" required placeholder="Ej. 2562">
+      <div id="elig-box" class="elig-errors" hidden></div>
+      <div class="form-actions">
+        <button type="submit" class="btn-ok">Confirmar inscripción</button>
+        <button type="button" id="insc-cancel" class="ghost">Cancelar</button>
+      </div>
+      <p id="insc-dialog-msg" class="msg" role="status"></p>
+    </form>
+  </dialog>
+
+  <script src="assets/js/campeonatos.js" defer></script>
+</body>
+</html>

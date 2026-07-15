@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#173b7e">
+  <title>FVD Admin Panel v2</title>
+  <link rel="stylesheet" href="assets/css/main.css?v=20260714ag">
+  <link rel="stylesheet" href="assets/css/components.css?v=20260714ag">
+  <link rel="stylesheet" href="assets/css/dashboard.css?v=20260714ag">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header" id="app-header">
+      <div class="brand">FVD <span>Panel Administrativo</span></div>
+      <div class="header-actions">
+        <div id="user-chip" class="user-chip" aria-live="polite"></div>
+        <button type="button" id="btn-switch-role" class="ghost" hidden>Cambiar rol</button>
+        <button type="button" id="btn-logout" class="ghost">Salir</button>
+      </div>
+    </header>
+
+    <main class="app-main app-main--flush">
+      <section id="login-view" class="login-wrap" aria-label="Inicio de sesión">
+        <h1>Ingresar</h1>
+        <p>Panel administrativo FVD · API JSON · RBAC</p>
+        <form id="login-form" autocomplete="on">
+          <label for="username">Usuario o correo</label>
+          <input id="username" name="username" type="text" required autocomplete="username" maxlength="100">
+
+          <label for="password">Contraseña</label>
+          <input id="password" name="password" type="password" required autocomplete="current-password">
+
+          <div class="form-actions">
+            <button type="submit">Entrar</button>
+          </div>
+          <p id="login-msg" class="msg" role="status"></p>
+        </form>
+      </section>
+
+      <!-- Admin General: KPIs + matriz operativa -->
+      <section id="ag-dash" class="ag-dash" hidden aria-label="Panel Admin General">
+        <div id="ag-home" class="ag-home ag-admin-panel">
+          <header class="ag-page-head">
+            <div>
+              <h1 class="ag-page-title">Panel de control</h1>
+              <p class="ag-page-sub">Federación Venezolana de Dominó — organización, afiliados y campeonatos</p>
+            </div>
+            <div class="ag-page-head__right">
+              <span id="ag-date" class="ag-date"></span>
+              <span class="ag-pill ag-pill--outline">ADMIN GENERAL</span>
+              <span class="ag-pill ag-pill--solid" id="ag-flags-pill">OPERATIVO</span>
+            </div>
+          </header>
+
+          <div id="kpi-grid" class="ag-kpi-grid" aria-label="Indicadores nacionales"></div>
+
+          <section class="ag-ops" aria-label="Panel operativo">
+            <header class="ag-ops__head">
+              <h2>Panel operativo FVD</h2>
+              <p>Accesos de administración por bloque (Servicios · Supervisión · Operaciones · Finanzas)</p>
+            </header>
+            <div id="ops-grid" class="ag-ops-grid"></div>
+          </section>
+
+          <p id="ag-msg" class="msg" role="status"></p>
+        </div>
+
+        <div id="ag-workspace" class="ag-workspace" hidden aria-label="Módulo operativo">
+          <div class="workspace-toolbar">
+            <div class="ag-workspace-toolbar-left">
+              <button type="button" id="btn-ag-home" class="ag-nav-btn ag-nav-btn--back">← Inicio</button>
+              <h3 id="ag-workspace-title">Módulo</h3>
+            </div>
+            <span id="ag-workspace-status" class="workspace-status" aria-live="polite"></span>
+          </div>
+          <div id="ag-workspace-view" class="ag-workspace-view" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- Otros roles: rail + workspace -->
+      <section id="dash-view" class="dashboard panel-dashboard" hidden aria-label="Panel de control">
+        <aside class="panel-rail" aria-label="Módulos">
+          <div class="panel-rail-head">
+            <h2>Control operativo</h2>
+            <p id="panel-role-label" class="panel-role-label">-</p>
+          </div>
+          <div id="module-cards" class="module-cards" role="list"></div>
+          <p id="dash-msg" class="msg" role="status"></p>
+        </aside>
+
+        <section class="panel-workspace" aria-label="Resultado del módulo">
+          <div class="workspace-toolbar">
+            <h3 id="workspace-title">Seleccione una opción</h3>
+            <span id="workspace-status" class="workspace-status" aria-live="polite"></span>
+          </div>
+
+          <div id="workspace-profile" class="workspace-profile" hidden>
+            <dl class="meta-grid">
+              <div>
+                <dt>Nombre</dt>
+                <dd id="field-nombre" class="name-cap">-</dd>
+              </div>
+              <div>
+                <dt>Usuario</dt>
+                <dd id="field-username">-</dd>
+              </div>
+              <div>
+                <dt>Correo</dt>
+                <dd id="field-email">-</dd>
+              </div>
+              <div>
+                <dt>Rol en BD</dt>
+                <dd id="field-db-role">-</dd>
+              </div>
+              <div>
+                <dt>Rol activo</dt>
+                <dd id="field-active-role">-</dd>
+              </div>
+              <div>
+                <dt>Entidad</dt>
+                <dd id="field-entidad">-</dd>
+              </div>
+              <div>
+                <dt>Club / Asociación</dt>
+                <dd id="field-club">-</dd>
+              </div>
+            </dl>
+          </div>
+
+          <iframe
+            id="workspace-frame"
+            class="workspace-frame"
+            title="Módulo operativo"
+            hidden
+            loading="eager"
+          ></iframe>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="role-dialog" aria-labelledby="role-dialog-title">
+    <form id="role-form">
+      <h3 id="role-dialog-title">Cambiar perfil operativo</h3>
+      <label for="role-select">Rol</label>
+      <select id="role-select" name="role" required></select>
+      <div class="form-actions">
+        <button type="submit">Aplicar</button>
+        <button type="button" id="btn-cancel-role" class="ghost">Cancelar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="assets/js/auth.js?v=20260714ao" defer></script>
+</body>
+</html>

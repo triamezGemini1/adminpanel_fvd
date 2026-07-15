@@ -94,6 +94,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     'ok' => 1,
                     'cedula' => FvdMovimientoTorneoHelper::normalizarCedula((string) ($_POST['cedula'] ?? '')),
                 ]);
+                // Embebido en SPA: volver al mismo formulario (iframe).
+                if (!empty($_POST['embed']) || !empty($_GET['embed'])) {
+                    $qs = http_build_query(array_merge($params, ['embed' => 1]));
+                    header('Location: ' . AppHelpers::url('pages/asociacion/afiliar.php') . ($qs !== '' ? '?' . $qs : ''));
+                    exit;
+                }
                 header('Location: ' . AppHelpers::dashboard('asociacion/afiliar_atleta', $params));
                 exit;
             } catch (Throwable $e) {
@@ -116,6 +122,10 @@ $afiliadoMismaAsoc = false;
 $asociacionOtraNombre = '';
 $asociacionMensaje = '';
 $formSoloLectura = false;
+$vistaSoloLectura = isset($_GET['vista']) && (string) $_GET['vista'] === '1';
+if ($vistaSoloLectura) {
+    $formSoloLectura = true;
+}
 $esAdminAsocContext = $esAdmin && AsociacionAdminHelper::enContextoAdminAsoc();
 $clubesOrganizacion = [];
 
@@ -166,7 +176,8 @@ if ($userEdit === null && $cedulaGet !== '') {
 }
 
 if ($esAdmin && ($afiliadoOtraAsoc || $esAdminAsocContext || $clubContextId > 0)) {
-    $clubesOrganizacion = AsociacionAdminHelper::listarClubesActivosPorOrganizacion($pdo);
+    // Admin general: todas las asociaciones activas (sin validar cod_org).
+    $clubesOrganizacion = AsociacionAdminHelper::listarClubesActivosParaPanelAdminGral($pdo);
 }
 
 $clubDestinoDefault = (int) ($clubAcceso['id'] ?? $clubContextId ?? 0);
@@ -192,7 +203,7 @@ if ($userEdit !== null) {
 $userEditJson = $userEdit !== null
     ? json_encode($userEdit, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP)
     : 'null';
-$cssFvd = AppHelpers::assetVersion('assets/css/fvd-afiliacion-forms.css');
+$cssFvd = AppHelpers::url(AppHelpers::assetVersion('assets/css/fvd-afiliacion-forms.css'));
 $nomAsociacion = $club !== null ? trim((string) ($club['nombre'] ?? '')) : '';
 $swalFlash = null;
 if ($error !== '') {
@@ -227,14 +238,23 @@ if (!$ocultarListado && $club !== null && $torneoId > 0) {
         </ol>
     </nav>
 
-    <div class="afiliacion-card afiliacion-card--form">
-        <h2 class="afiliacion-title-center"><?= $modo === 'editar' ? 'Editar afiliado' : 'Afiliación de atleta' ?></h2>
-        <?php if ($nomAsociacion !== ''): ?>
-            <p class="afiliacion-asoc-center"><?= htmlspecialchars($nomAsociacion) ?></p>
-        <?php endif; ?>
-        <p class="afiliacion-hint-center"><?= $modo === 'editar'
-            ? 'Actualice los datos del afiliado y guarde los cambios.'
-            : 'Consulte la cédula al salir del campo. Sin Nº FVD la alta queda pendiente de validación FVD.' ?></p>
+    <div class="afiliacion-card afiliacion-card--form afiliacion-card--celeste">
+        <header class="afiliacion-card__head">
+            <?php if (!empty($_GET['embed']) || !empty($_POST['embed'])): ?>
+            <div class="afiliacion-card__nav">
+                <button type="button" class="btn afiliacion-btn-listado" id="btnVolverListadoAfil">
+                    ← Listado de afiliaciones
+                </button>
+            </div>
+            <?php endif; ?>
+            <h2 class="afiliacion-title-center"><?= $modo === 'editar' ? 'Editar afiliado' : 'Afiliación de atleta' ?></h2>
+            <?php if ($nomAsociacion !== ''): ?>
+                <p class="afiliacion-asoc-center"><?= htmlspecialchars($nomAsociacion) ?></p>
+            <?php endif; ?>
+            <p class="afiliacion-hint-center"><?= $modo === 'editar'
+                ? 'Actualice los datos del afiliado y guarde los cambios.'
+                : 'Consulte la cédula al salir del campo. Sin Nº FVD la alta queda pendiente de validación FVD.' ?></p>
+        </header>
 
         <div id="afiliacionAvisoAsoc" class="afiliacion-aviso-asoc<?= $afiliadoOtraAsoc && !$esAdmin ? ' afiliacion-aviso-asoc--warning' : ' afiliacion-aviso-asoc--info' ?>" role="status"<?= ($afiliadoOtraAsoc || $afiliadoMismaAsoc) && $asociacionMensaje !== '' ? '' : ' hidden' ?>>
             <i class="fas fa-info-circle" aria-hidden="true"></i>
@@ -243,8 +263,11 @@ if (!$ocultarListado && $club !== null && $torneoId > 0) {
                 : '' ?></span>
         </div>
 
-        <form method="post" enctype="multipart/form-data" id="formAfiliarAtleta" class="afiliacion-form-layout<?= $formSoloLectura ? ' afiliacion-form-layout--readonly' : '' ?>">
+            <form method="post" enctype="multipart/form-data" id="formAfiliarAtleta" class="afiliacion-form-layout<?= $formSoloLectura ? ' afiliacion-form-layout--readonly' : '' ?>">
             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>">
+            <?php if (!empty($_GET['embed']) || !empty($_POST['embed'])): ?>
+                <input type="hidden" name="embed" value="1">
+            <?php endif; ?>
             <input type="hidden" name="user_id" id="user_id" value="<?= (int) ($userEdit['id'] ?? $_POST['user_id'] ?? 0) ?>">
             <?php if ($modo === 'editar' || $returnToUrl !== ''): ?>
                 <input type="hidden" name="solo_actualizar" value="1">
@@ -261,130 +284,148 @@ if (!$ocultarListado && $club !== null && $torneoId > 0) {
 
             <div class="afiliacion-page-split<?= $ocultarListado ? ' afiliacion-page-split--solo-form' : '' ?>">
                 <div class="afiliacion-left-col">
-                    <div class="afiliacion-fields-pane">
-                        <div class="afiliacion-row afiliacion-row--cedula-nombre">
-                            <label class="afiliacion-field afiliacion-field--cedula">
-                                <span class="form-label">Cédula *</span>
-                                <input type="text" class="form-control" name="cedula" id="cedula" required maxlength="20"
-                                       value="<?= htmlspecialchars((string) ($userEdit['cedula'] ?? $cedulaGet)) ?>"
-                                    <?= $readonlyCedula ? 'readonly' : '' ?>>
-                            </label>
-                            <label class="afiliacion-field afiliacion-field--nombre">
-                                <span class="form-label">Nombre completo *</span>
-                                <input type="text" class="form-control" name="nombre" id="nombre" required
-                                       value="<?= htmlspecialchars((string) ($userEdit['nombre'] ?? '')) ?>">
-                            </label>
-                        </div>
+                    <div class="afiliacion-form-cols">
+                        <section class="afiliacion-datos-col" aria-label="Datos personales">
+                            <h3 class="afiliacion-col-title">Datos personales</h3>
+                            <div class="afiliacion-fields-pane">
+                                <div class="afiliacion-row afiliacion-row--cedula-nombre">
+                                    <div class="afiliacion-field afiliacion-field--cedula">
+                                        <span class="form-label" id="lbl-cedula">Cédula *</span>
+                                        <div class="afiliacion-cedula-tools">
+                                            <input type="text" class="form-control" name="cedula" id="cedula" required maxlength="20"
+                                                   value="<?= htmlspecialchars((string) ($userEdit['cedula'] ?? $cedulaGet)) ?>"
+                                                   autocomplete="off"
+                                                   aria-labelledby="lbl-cedula"
+                                                   placeholder="Ej. V-12345678"
+                                                   <?= $readonlyCedula ? 'readonly' : '' ?>>
+                                            <button type="button" class="afiliacion-cedula-btn afiliacion-cedula-btn--nueva" id="btnNuevaCedula" title="Limpiar todo e iniciar búsqueda de otra cédula">
+                                                <i class="fas fa-id-card" aria-hidden="true"></i>
+                                                <span>Nueva cédula</span>
+                                            </button>
+                                        </div>
+                                        <span class="afiliacion-cedula-hint">La consulta se ejecuta al salir del campo (sin botón Buscar).</span>
+                                    </div>
+                                    <label class="afiliacion-field afiliacion-field--nombre">
+                                        <span class="form-label">Nombre completo *</span>
+                                        <input type="text" class="form-control" name="nombre" id="nombre" required
+                                               value="<?= htmlspecialchars((string) ($userEdit['nombre'] ?? '')) ?>">
+                                    </label>
+                                </div>
 
-                        <div class="afiliacion-row afiliacion-row--line2">
-                            <label class="afiliacion-field">
-                                <span class="form-label">Sexo</span>
-                                <select class="form-select" name="sexo" id="sexo">
-                                    <option value="1" <?= $sexoForm === 1 ? 'selected' : '' ?>>Masculino</option>
-                                    <option value="2" <?= $sexoForm === 2 ? 'selected' : '' ?>>Femenino</option>
-                                </select>
-                            </label>
-                            <label class="afiliacion-field">
-                                <span class="form-label">Fecha de nacimiento</span>
-                                <input type="date" class="form-control" name="fechnac" id="fechnac"
-                                       value="<?= htmlspecialchars(substr((string) ($userEdit['fechnac'] ?? ''), 0, 10)) ?>">
-                            </label>
-                            <label class="afiliacion-field afiliacion-field--categ">
-                                <span class="form-label">Categoría (edad)</span>
-                                <input type="text" class="form-control afiliacion-categoria-input" id="categoria_edad"
-                                       readonly tabindex="-1" value="—" aria-live="polite">
-                            </label>
-                            <label class="afiliacion-field afiliacion-field--numfvd">
-                                <span class="form-label">Nº FVD</span>
-                                <?php if ($esAdmin): ?>
-                                    <input type="number" class="form-control" name="numfvd" id="numfvd" min="0"
-                                           value="<?= $numfvdVal ?>">
-                                <?php else: ?>
-                                    <input type="text" class="form-control" id="numfvd_display" readonly
-                                           value="<?= $numfvdVal > 0 ? (string) $numfvdVal : 'Pendiente asignación' ?>">
-                                    <input type="hidden" name="numfvd" id="numfvd" value="<?= $numfvdVal ?>">
-                                <?php endif; ?>
-                            </label>
-                        </div>
+                                <div class="afiliacion-row afiliacion-row--line2">
+                                    <label class="afiliacion-field">
+                                        <span class="form-label">Sexo</span>
+                                        <select class="form-select" name="sexo" id="sexo">
+                                            <option value="1" <?= $sexoForm === 1 ? 'selected' : '' ?>>Masculino</option>
+                                            <option value="2" <?= $sexoForm === 2 ? 'selected' : '' ?>>Femenino</option>
+                                        </select>
+                                    </label>
+                                    <label class="afiliacion-field">
+                                        <span class="form-label">Fecha de nacimiento</span>
+                                        <input type="date" class="form-control" name="fechnac" id="fechnac"
+                                               value="<?= htmlspecialchars(substr((string) ($userEdit['fechnac'] ?? ''), 0, 10)) ?>">
+                                    </label>
+                                    <label class="afiliacion-field afiliacion-field--categ">
+                                        <span class="form-label">Categoría (edad)</span>
+                                        <input type="text" class="form-control afiliacion-categoria-input" id="categoria_edad"
+                                               readonly tabindex="-1" value="—" aria-live="polite">
+                                    </label>
+                                    <label class="afiliacion-field afiliacion-field--numfvd">
+                                        <span class="form-label">Nº FVD</span>
+                                        <?php if ($esAdmin): ?>
+                                            <input type="number" class="form-control" name="numfvd" id="numfvd" min="0"
+                                                   value="<?= $numfvdVal ?>">
+                                        <?php else: ?>
+                                            <input type="text" class="form-control" id="numfvd_display" readonly
+                                                   value="<?= $numfvdVal > 0 ? (string) $numfvdVal : 'Pendiente asignación' ?>">
+                                            <input type="hidden" name="numfvd" id="numfvd" value="<?= $numfvdVal ?>">
+                                        <?php endif; ?>
+                                    </label>
+                                </div>
 
-                        <div class="afiliacion-row afiliacion-row--line3">
-                            <label class="afiliacion-field">
-                                <span class="form-label">Teléfono</span>
-                                <input type="text" class="form-control" name="celular" id="celular" maxlength="20"
-                                       value="<?= htmlspecialchars((string) ($userEdit['celular'] ?? '')) ?>">
-                            </label>
-                            <label class="afiliacion-field">
-                                <span class="form-label">Email *</span>
-                                <input type="email" class="form-control" name="email" id="email" required
-                                       value="<?= htmlspecialchars((string) ($userEdit['email'] ?? '')) ?>">
-                            </label>
-                        </div>
+                                <div class="afiliacion-row afiliacion-row--line3">
+                                    <label class="afiliacion-field">
+                                        <span class="form-label">Teléfono</span>
+                                        <input type="text" class="form-control" name="celular" id="celular" maxlength="20"
+                                               value="<?= htmlspecialchars((string) ($userEdit['celular'] ?? '')) ?>">
+                                    </label>
+                                    <label class="afiliacion-field">
+                                        <span class="form-label">Email *</span>
+                                        <input type="email" class="form-control" name="email" id="email" required
+                                               value="<?= htmlspecialchars((string) ($userEdit['email'] ?? '')) ?>">
+                                    </label>
+                                </div>
 
-                        <?php if ($esAdmin && ($afiliadoOtraAsoc || $clubesOrganizacion !== [])): ?>
-                        <div class="afiliacion-row" id="afiliacionCambioAsocRow"<?= $afiliadoOtraAsoc ? '' : ' hidden' ?>>
-                            <label class="afiliacion-field afiliacion-field--club-admin">
-                                <span class="form-label">Asociación destino *</span>
-                                <?php if ($clubesOrganizacion !== []): ?>
-                                    <select class="form-select" name="club_destino_id" id="club_destino_id">
-                                        <?php foreach ($clubesOrganizacion as $cx): ?>
-                                            <?php
-                                            $cxClubId = (int) ($cx['id'] ?? 0);
-                                            if ($cxClubId < 1) {
-                                                continue;
-                                            }
-                                            $cxCod = (int) ($cx['codigo'] ?? $cx['entidad'] ?? 0);
-                                            $cxLabel = EntidadFvdCatalogo::etiqueta($cxCod > 0 ? $cxCod : $cxClubId, (string) ($cx['nombre'] ?? ''));
-                                            ?>
-                                            <option value="<?= $cxClubId ?>"<?= $cxClubId === $clubDestinoDefault ? ' selected' : '' ?>>
-                                                <?= htmlspecialchars($cxLabel, ENT_QUOTES, 'UTF-8') ?>
-                                            </option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                <?php else: ?>
-                                    <input type="number" class="form-control" name="club_destino_id" id="club_destino_id" min="1"
-                                           value="<?= $clubDestinoDefault > 0 ? $clubDestinoDefault : (int) ($userEdit['club_id'] ?? 0) ?>" required>
-                                <?php endif; ?>
-                                <span class="form-text">Seleccione la asociación a la que se transferirá el afiliado al guardar.</span>
-                            </label>
-                        </div>
-                        <?php elseif ($esAdmin && $club === null): ?>
-                        <div class="afiliacion-row">
-                            <label class="afiliacion-field afiliacion-field--club-admin">
-                                <span class="form-label">Club / asociación (ID)</span>
-                                <input type="number" class="form-control" name="club_id" min="1"
-                                       value="<?= (int) ($userEdit['club_id'] ?? 0) ?>">
-                            </label>
-                        </div>
-                        <?php endif; ?>
-                    </div>
-
-                    <div class="afiliacion-media-row">
-                        <div class="afiliacion-media-block">
-                            <span class="form-label d-block mb-1">Foto carnet</span>
-                            <input type="file" name="foto_atleta" id="foto_atleta" class="form-control form-control-sm"
-                                   accept="image/jpeg,image/png,image/webp" aria-label="Foto carnet">
-                            <div class="afiliacion-preview afiliacion-preview--zoom" id="preview_foto">
-                                <?php if ($fotoPrevUrl !== ''): ?>
-                                    <img src="<?= htmlspecialchars($fotoPrevUrl) ?>" alt="" class="afiliacion-preview-img" id="img_preview_foto" style="display:block">
-                                <?php else: ?>
-                                    <span class="afiliacion-preview-ph">Vista previa foto</span>
-                                    <img src="" alt="" class="afiliacion-preview-img" id="img_preview_foto">
-                                <?php endif; ?>
-                            </div>
-                        </div>
-                        <div class="afiliacion-media-block">
-                            <span class="form-label d-block mb-1">Imagen cédula</span>
-                            <input type="file" name="imagen_cedula" id="imagen_cedula" class="form-control form-control-sm"
-                                   accept="image/jpeg,image/png,image/webp" aria-label="Imagen cédula">
-                            <div class="afiliacion-preview afiliacion-preview--zoom" id="preview_cedula">
-                                <?php if ($cedPrevUrl !== ''): ?>
-                                    <img src="<?= htmlspecialchars($cedPrevUrl) ?>" alt="" class="afiliacion-preview-img" id="img_preview_cedula" style="display:block">
-                                <?php else: ?>
-                                    <span class="afiliacion-preview-ph">Vista previa cédula</span>
-                                    <img src="" alt="" class="afiliacion-preview-img" id="img_preview_cedula">
+                                <?php if ($esAdmin && ($afiliadoOtraAsoc || $clubesOrganizacion !== [])): ?>
+                                <div class="afiliacion-row" id="afiliacionCambioAsocRow"<?= $afiliadoOtraAsoc ? '' : ' hidden' ?>>
+                                    <label class="afiliacion-field afiliacion-field--club-admin">
+                                        <span class="form-label">Asociación destino *</span>
+                                        <?php if ($clubesOrganizacion !== []): ?>
+                                            <select class="form-select" name="club_destino_id" id="club_destino_id">
+                                                <?php foreach ($clubesOrganizacion as $cx): ?>
+                                                    <?php
+                                                    $cxClubId = (int) ($cx['id'] ?? 0);
+                                                    if ($cxClubId < 1) {
+                                                        continue;
+                                                    }
+                                                    $cxCod = (int) ($cx['codigo'] ?? $cx['entidad'] ?? 0);
+                                                    $cxLabel = EntidadFvdCatalogo::etiqueta($cxCod > 0 ? $cxCod : $cxClubId, (string) ($cx['nombre'] ?? ''));
+                                                    ?>
+                                                    <option value="<?= $cxClubId ?>"<?= $cxClubId === $clubDestinoDefault ? ' selected' : '' ?>>
+                                                        <?= htmlspecialchars($cxLabel, ENT_QUOTES, 'UTF-8') ?>
+                                                    </option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                        <?php else: ?>
+                                            <input type="number" class="form-control" name="club_destino_id" id="club_destino_id" min="1"
+                                                   value="<?= $clubDestinoDefault > 0 ? $clubDestinoDefault : (int) ($userEdit['club_id'] ?? 0) ?>" required>
+                                        <?php endif; ?>
+                                        <span class="form-text">Seleccione la asociación a la que se transferirá el afiliado al guardar.</span>
+                                    </label>
+                                </div>
+                                <?php elseif ($esAdmin && $club === null): ?>
+                                <div class="afiliacion-row">
+                                    <label class="afiliacion-field afiliacion-field--club-admin">
+                                        <span class="form-label">Club / asociación (ID)</span>
+                                        <input type="number" class="form-control" name="club_id" min="1"
+                                               value="<?= (int) ($userEdit['club_id'] ?? 0) ?>">
+                                    </label>
+                                </div>
                                 <?php endif; ?>
                             </div>
-                        </div>
+                        </section>
+
+                        <section class="afiliacion-media-col" aria-label="Foto y cédula">
+                            <h3 class="afiliacion-col-title">Documentos</h3>
+                            <div class="afiliacion-media-stack">
+                                <div class="afiliacion-media-block">
+                                    <span class="form-label d-block mb-1">Foto carnet</span>
+                                    <input type="file" name="foto_atleta" id="foto_atleta" class="form-control form-control-sm"
+                                           accept="image/jpeg,image/png,image/webp" aria-label="Foto carnet">
+                                    <div class="afiliacion-preview afiliacion-preview--zoom" id="preview_foto">
+                                        <?php if ($fotoPrevUrl !== ''): ?>
+                                            <img src="<?= htmlspecialchars($fotoPrevUrl) ?>" alt="" class="afiliacion-preview-img" id="img_preview_foto" style="display:block">
+                                        <?php else: ?>
+                                            <span class="afiliacion-preview-ph">Vista previa foto</span>
+                                            <img src="" alt="" class="afiliacion-preview-img" id="img_preview_foto">
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                                <div class="afiliacion-media-block">
+                                    <span class="form-label d-block mb-1">Imagen cédula</span>
+                                    <input type="file" name="imagen_cedula" id="imagen_cedula" class="form-control form-control-sm"
+                                           accept="image/jpeg,image/png,image/webp" aria-label="Imagen cédula">
+                                    <div class="afiliacion-preview afiliacion-preview--zoom" id="preview_cedula">
+                                        <?php if ($cedPrevUrl !== ''): ?>
+                                            <img src="<?= htmlspecialchars($cedPrevUrl) ?>" alt="" class="afiliacion-preview-img" id="img_preview_cedula" style="display:block">
+                                        <?php else: ?>
+                                            <span class="afiliacion-preview-ph">Vista previa cédula</span>
+                                            <img src="" alt="" class="afiliacion-preview-img" id="img_preview_cedula">
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
                     </div>
 
                     <div class="afiliacion-actions afiliacion-actions--center">
@@ -470,6 +511,7 @@ if (!$ocultarListado && $club !== null && $torneoId > 0) {
     var asociacionMensajeInicial = <?= json_encode($asociacionMensaje, JSON_UNESCAPED_UNICODE) ?>;
     var formSoloLecturaInicial = <?= $formSoloLectura ? 'true' : 'false' ?>;
     var esAdminGeneral = <?= $esAdmin ? 'true' : 'false' ?>;
+    var ultimaCedulaConsultada = '';
 
     function mostrarAvisoAsoc(mensaje, esWarning) {
         var box = document.getElementById('afiliacionAvisoAsoc');
@@ -559,6 +601,12 @@ if (!$ocultarListado && $club !== null && $torneoId > 0) {
         if (sx) {
             sx.value = '1';
         }
+        ['foto_atleta', 'imagen_cedula'].forEach(function (id) {
+            var file = document.getElementById(id);
+            if (file) {
+                file.value = '';
+            }
+        });
         mostrarPreviewImagen('img_preview_foto', '');
         mostrarPreviewImagen('img_preview_cedula', '');
         actualizarCategoria();
@@ -568,6 +616,23 @@ if (!$ocultarListado && $club !== null && $torneoId > 0) {
         setFormReadonly(false);
         toggleCambioAsocRow(false);
         ocultarAvisoAsoc();
+    }
+
+    /** Reinicia el formulario para consultar otra cédula (blur = búsqueda). */
+    function iniciarBusquedaNuevaCedula() {
+        limpiarFormularioNuevoAfiliado();
+        var ced = document.getElementById('cedula');
+        if (ced) {
+            ced.value = '';
+            ced.readOnly = false;
+            ced.removeAttribute('readonly');
+            ced.disabled = false;
+        }
+        ultimaCedulaConsultada = '';
+        ocultarAvisoAsoc();
+        if (ced) {
+            ced.focus();
+        }
     }
 
     function aplicarRespuestaAfiliado(d, origen) {
@@ -871,26 +936,52 @@ if (!$ocultarListado && $club !== null && $torneoId > 0) {
         }
 
         var ced = document.getElementById('cedula');
-        if (!ced || !apiCedula || (ced.readOnly && userEditInicial && !afiliadoOtraAsocInicial)) {
+        var btnNueva = document.getElementById('btnNuevaCedula');
+
+        if (btnNueva) {
+            btnNueva.addEventListener('click', function () {
+                iniciarBusquedaNuevaCedula();
+            });
+        }
+
+        var btnVolverListado = document.getElementById('btnVolverListadoAfil');
+        if (btnVolverListado) {
+            btnVolverListado.addEventListener('click', function () {
+                try {
+                    if (window.parent && window.parent !== window) {
+                        window.parent.postMessage({ type: 'fvd-volver-listado-afiliaciones' }, '*');
+                        return;
+                    }
+                } catch (_err) { /* ignore */ }
+                window.location.href = <?= json_encode(AppHelpers::url('dashboard.html'), JSON_UNESCAPED_UNICODE) ?>;
+            });
+        }
+
+        if (!ced || !apiCedula) {
             return;
         }
-        var timer;
-        function programarConsulta() {
-            clearTimeout(timer);
+
+        function consultarAlSalir() {
+            if (ced.readOnly || ced.disabled) {
+                return;
+            }
             var v = ced.value.trim();
             if (v.length < 4) {
+                ultimaCedulaConsultada = '';
                 ocultarAvisoAsoc();
                 toggleCambioAsocRow(false);
                 setFormReadonly(false);
                 return;
             }
-            timer = setTimeout(function () {
-                consultarCedula(v);
-            }, 350);
+            if (v === ultimaCedulaConsultada) {
+                return;
+            }
+            ultimaCedulaConsultada = v;
+            consultarCedula(v);
         }
-        ced.addEventListener('blur', programarConsulta);
-        ced.addEventListener('input', programarConsulta);
-        ced.addEventListener('change', programarConsulta);
+
+        // Solo on blur (sin botón Buscar ni consulta al escribir).
+        ced.addEventListener('blur', consultarAlSalir);
     });
 })();
 </script>

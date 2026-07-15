@@ -32,7 +32,7 @@ if ($modo === 'disponibles') {
         echo json_encode(['success' => false, 'error' => 'Indique torneo']);
         exit;
     }
-    Auth::requireRole(['admin_general', 'admin_torneo', 'admin_club']);
+    Auth::requireRoleJson(['admin_general', 'admin_torneo', 'admin_club']);
     if (!Auth::canAccessTournament($torneoId)) {
         http_response_code(403);
         echo json_encode(['success' => false, 'error' => 'Sin permiso para este torneo']);
@@ -73,7 +73,7 @@ if ($torneoId <= 0 || $raw === '') {
     exit;
 }
 
-Auth::requireRole(['admin_general', 'admin_torneo', 'admin_club']);
+Auth::requireRoleJson(['admin_general', 'admin_torneo', 'admin_club']);
 if (!Auth::canAccessTournament($torneoId)) {
     http_response_code(403);
     echo json_encode(['success' => false, 'error' => 'Sin permiso para este torneo']);

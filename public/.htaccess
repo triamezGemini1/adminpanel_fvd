@@ -1,17 +1,20 @@
-# Admin panel FVD — public/ (https://laestaciondeldominohoy.com/adminpanel_fvd/public/)
+# DocumentRoot del panel v2: /adminpanel_fvd/public/
+Options -Indexes
+DirectoryIndex index.html index.php
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
     RewriteBase /adminpanel_fvd/public/
 
-    RewriteCond %{HTTPS} off
-    RewriteCond %{HTTP_HOST} !^localhost(:\d+)?$ [NC]
-    RewriteCond %{HTTP_HOST} !^127\.0\.0\.1(:\d+)?$ [NC]
-    RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+    # Bloquear dotfiles sensibles
+    RewriteRule ^\.(env|git) - [F,L]
 
-    # CSS/JS/imágenes locales: nunca reescribir a index.php (evita MIME text/html)
+    # Assets y API: servir archivos reales sin reescritura
     RewriteRule ^assets/ - [L]
+    RewriteRule ^api/ - [L]
 
+    # Front estático: si no es archivo/directorio, caer a index.html
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
-    RewriteRule ^(.*)$ index.php [L,QSA]
+    RewriteRule ^(.*)$ index.html [L,QSA]
 </IfModule>

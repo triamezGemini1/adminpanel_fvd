@@ -301,7 +301,7 @@ final class FvdDelegadoMovimientoService
         return 'afiliacion';
     }
 
-    private static function notificarAdminPendiente(PDO $pdo, int $movId, int $clubId): void
+    private static function notificarAdminPendiente(PDO $pdo, int $movId, int $clubId, string $tipo = 'afiliacion'): void
     {
         if ($movId <= 0) {
             return;
@@ -309,7 +309,7 @@ final class FvdDelegadoMovimientoService
         $st = $pdo->prepare('SELECT nombre FROM clubes WHERE id = ? LIMIT 1');
         $st->execute([$clubId]);
         $club = ['id' => $clubId, 'nombre' => (string) ($st->fetchColumn() ?: 'Asociación')];
-        SolicitudesAsociacionService::notificarNuevaSolicitudAdmin($pdo, $movId, $club, 'afiliacion');
+        SolicitudesAsociacionService::notificarNuevaSolicitudAdmin($pdo, $movId, $club, $tipo !== '' ? $tipo : 'afiliacion');
     }
 
     private static function notificarSiNuevo(PDO $pdo, int $movId, int $clubId, string $tipo): int
@@ -318,7 +318,7 @@ final class FvdDelegadoMovimientoService
             $st = $pdo->prepare('SELECT estatus FROM movimiento_torneo WHERE id = ? LIMIT 1');
             $st->execute([$movId]);
             if ((int) ($st->fetchColumn() ?: -1) === SolicitudesAsociacionService::ESTATUS_PENDIENTE) {
-                self::notificarAdminPendiente($pdo, $movId, $clubId);
+                self::notificarAdminPendiente($pdo, $movId, $clubId, $tipo);
             }
         }
 

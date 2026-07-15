@@ -1,6 +1,3 @@
-<IfModule mod_rewrite.c>
-    RewriteEngine On
-    RewriteBase /adminpanel_fvd/public/api/
-    RewriteCond %{REQUEST_FILENAME} !-f
-    RewriteRule ^ index.php [L,QSA]
-</IfModule>
+# Deny listing; DirectoryIndex sirve index.php del API
+Options -Indexes
+DirectoryIndex index.php

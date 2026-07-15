@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1c2c">
+  <title>Solicitudes · FVD v2</title>
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/solicitudes.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">FVD <span>Solicitudes v2</span></div>
+      <div class="header-actions">
+        <div id="user-chip" class="user-chip" aria-live="polite"></div>
+        <a href="index.html" class="ghost" style="text-decoration:none;padding:0.55rem 0.9rem;border:1px solid var(--line);border-radius:8px;color:var(--ink);font-size:0.85rem;">Inicio</a>
+        <button type="button" id="btn-logout" class="ghost">Salir</button>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <section id="gate-login" class="login-wrap" hidden>
+        <h1>Sesión requerida</h1>
+        <p>Inicie sesión desde el panel principal para gestionar solicitudes.</p>
+        <div class="form-actions">
+          <a href="index.html"><button type="button">Ir a login</button></a>
+        </div>
+        <p id="gate-msg" class="msg error" role="status"></p>
+      </section>
+
+      <section id="sol-panel" class="sol-page" hidden>
+        <div class="sol-toolbar">
+          <h1>Trámites pendientes</h1>
+          <p id="sol-msg" class="msg" role="status"></p>
+        </div>
+
+        <div class="sol-counters" aria-label="Contadores pendientes">
+          <div class="sol-counter"><span class="n" id="cnt-total">0</span><span class="l">Pendientes</span></div>
+          <div class="sol-counter"><span class="n" id="cnt-afil">0</span><span class="l">Afiliaciones</span></div>
+          <div class="sol-counter"><span class="n" id="cnt-tras">0</span><span class="l">Traspasos</span></div>
+          <div class="sol-counter"><span class="n" id="cnt-carn">0</span><span class="l">Carnets</span></div>
+        </div>
+
+        <form class="sol-filters" id="filter-form">
+          <div class="field">
+            <label for="filtro-tipo">Tipo</label>
+            <select id="filtro-tipo" name="tipo">
+              <option value="todas">Todas</option>
+              <option value="afiliacion">Afiliación</option>
+              <option value="traspaso">Traspaso</option>
+              <option value="carnet">Carnet</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="filtro-estatus">Estatus</label>
+            <select id="filtro-estatus" name="estatus">
+              <option value="pendiente" selected>Pendiente</option>
+              <option value="aprobada">Aprobada</option>
+              <option value="rechazada">Rechazada</option>
+              <option value="todas">Todas</option>
+            </select>
+          </div>
+          <button type="submit">Filtrar</button>
+          <button type="button" id="btn-refresh" class="ghost">Actualizar</button>
+        </form>
+
+        <div class="sol-table-wrap" id="table-scroll">
+          <table class="sol-table" aria-label="Listado de solicitudes">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Tipo</th>
+                <th>Nombre</th>
+                <th>Cédula</th>
+                <th>Categoría</th>
+                <th>Observaciones</th>
+                <th>Estatus</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="sol-tbody">
+              <tr><td colspan="8" class="sol-empty">Cargando…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Única instancia de dialog -->
+  <dialog id="sol-dialog" aria-labelledby="sol-dialog-title">
+    <form id="sol-dialog-form">
+      <h3 id="sol-dialog-title">Procesar solicitud</h3>
+      <p id="sol-dialog-summary" style="margin:0 0 0.75rem;color:var(--ink-muted);font-size:0.85rem;"></p>
+      <input type="hidden" id="dialog-id" name="id" value="">
+      <input type="hidden" id="dialog-accion" name="accion" value="">
+      <div id="motivo-wrap" hidden>
+        <label for="dialog-motivo">Motivo del rechazo</label>
+        <input id="dialog-motivo" name="motivo" type="text" maxlength="240" placeholder="Indique el motivo">
+      </div>
+      <div class="form-actions">
+        <button type="submit" id="dialog-confirm">Confirmar</button>
+        <button type="button" id="dialog-cancel" class="ghost">Cancelar</button>
+      </div>
+      <p id="dialog-msg" class="msg" role="status"></p>
+    </form>
+  </dialog>
+
+  <script src="assets/js/solicitudes.js" defer></script>
+</body>
+</html>

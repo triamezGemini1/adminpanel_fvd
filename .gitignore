@@ -2,6 +2,7 @@
 .env.local
 .env.*.local
 .env.ftp.local
+config/env.local.php
 /vendor/
 
 # Subidas y caché (mantener estructura; no versionar contenido)
@@ -33,3 +34,6 @@ desktop.ini
 
 # Dependencias Node (si aplica)
 /node_modules/
+
+*.zip
+!public_legacy/**/*.zip

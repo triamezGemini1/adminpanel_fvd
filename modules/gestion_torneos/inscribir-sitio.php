@@ -34,17 +34,51 @@ if ($base_public_abs === '' && !empty($_SERVER['HTTP_HOST'])) {
     $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
     $base_public_abs = $scheme . '://' . $_SERVER['HTTP_HOST'] . rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? ''), '/');
 }
+if (defined('FVD_INSCRIBIR_EMBED') && FVD_INSCRIBIR_EMBED && defined('FVD_EMBED_LEGACY_PUBLIC')) {
+    $base_public_abs = rtrim((string) FVD_EMBED_LEGACY_PUBLIC, '/');
+    $base_url = $base_public_abs . '/index.php?page=torneo_gestion';
+    $use_standalone = false;
+}
 $api_toggle_url = class_exists('AppHelpers')
     ? AppHelpers::url('tournament_admin_toggle_inscripcion.php')
     : rtrim($base_public_abs, '/') . '/tournament_admin_toggle_inscripcion.php';
 $buscar_api_url = class_exists('AppHelpers')
     ? AppHelpers::api('inscribir_sitio_buscar.php')
     : rtrim($base_public_abs, '/') . '/api/inscribir_sitio_buscar.php';
+if (defined('FVD_INSCRIBIR_EMBED') && FVD_INSCRIBIR_EMBED) {
+    // Critico: SPA usa fvd_v2_session; public_legacy lee mistorneos_session del .env → 500/sin sesión.
+    $publicSpa = defined('URL_BASE') && trim((string) URL_BASE) !== ''
+        ? rtrim((string) URL_BASE, '/')
+        : '/adminpanel_fvd/public';
+    $api_toggle_url = $publicSpa . '/api/asociacion/inscribir_sitio_toggle.php';
+    $buscar_api_url = $publicSpa . '/api/asociacion/inscribir_sitio_buscar.php';
+}
 ?>
 <link rel="stylesheet" href="<?= htmlspecialchars($base_public_abs ? $base_public_abs . '/assets/css/inscripcion.css' : 'assets/css/inscripcion.css') ?>">
 <style>
 .insc-sitio-bloqueado { opacity: 0.92; background-color: #f8f9fa !important; }
 .insc-sitio-bloqueado:hover { background-color: #f1f3f5 !important; }
+.insc-sitio-fila {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  gap: 0.45rem;
+  width: 100%;
+}
+.insc-sitio-campo { min-width: 0; }
+.insc-sitio-campo .form-control,
+.insc-sitio-campo .form-select { width: 100%; }
+.insc-sitio-nac { flex: 0 0 3.2rem; }
+.insc-sitio-cedula { flex: 0 1 8.5rem; }
+.insc-sitio-nombre { flex: 1 1 auto; min-width: 8rem; }
+.insc-sitio-club { flex: 0 1 11rem; }
+.insc-sitio-btn { flex: 0 0 auto; }
+@media (max-width: 640px) {
+  .insc-sitio-fila { flex-wrap: wrap; }
+  .insc-sitio-cedula,
+  .insc-sitio-nombre,
+  .insc-sitio-club { flex: 1 1 45%; }
+}
 </style>
 <div class="ds-inscripcion container-fluid px-0 px-md-2" style="max-width: 100%;">
     <div class="row mb-4">
@@ -86,35 +120,36 @@ $buscar_api_url = class_exists('AppHelpers')
         </div>
         <div class="card-body px-2 px-md-3">
             <p class="small text-muted mb-2"><?= $ocultar_columna_asoc
-                ? 'Busque por <strong>cédula</strong>, <strong>ID</strong> o <strong>nombre</strong> (mín. 3 caracteres). Solo se listan atletas de su asociación. Clic en <strong>Disponibles</strong> para inscribir.'
-                : 'Busque por <strong>cédula</strong>, <strong>ID</strong> o <strong>nombre</strong> (mín. 3 caracteres). No hace falta elegir asociación antes: al encontrar al atleta se completa el selector y puede cambiarla al inscribir. Clic en <strong>Disponibles</strong> para inscribir.' ?></p>
+                ? 'Busque por <strong>cédula</strong> o <strong>nombre</strong>. Solo atletas de su asociación. Clic en un disponible para inscribir.'
+                : 'Busque por <strong>cédula</strong> o <strong>nombre</strong>. Clic en un disponible para inscribir.' ?></p>
 
             <div class="insc-sitio-fila insc-sitio-una-linea mb-2" id="insc_sitio_linea_principal">
                 <div class="insc-sitio-campo insc-sitio-nac">
-                    <label class="form-label small mb-0">Nacionalidad</label>
+                    <label class="form-label small mb-0" for="select_nacionalidad_cedula">Nac.</label>
                     <input type="text" id="select_nacionalidad_cedula" class="form-control form-control-sm" placeholder="V" value="V" maxlength="1" title="V, E, J o P" autocomplete="off">
                 </div>
-                <div class="insc-sitio-campo insc-sitio-cedula flex-grow-1">
-                    <label class="form-label small mb-0" for="input_cedula">Buscar atleta</label>
-                    <input type="text" id="input_cedula" class="form-control form-control-sm" placeholder="Cédula, ID o nombre" maxlength="80" autocomplete="off" spellcheck="false">
+                <div class="insc-sitio-campo insc-sitio-cedula">
+                    <label class="form-label small mb-0" for="input_cedula">Cédula</label>
+                    <input type="text" id="input_cedula" class="form-control form-control-sm" placeholder="Cédula o ID" maxlength="20" autocomplete="off" spellcheck="false">
                 </div>
+                <div class="insc-sitio-campo insc-sitio-nombre flex-grow-1">
+                    <label class="form-label small mb-0" for="input_nombre">Nombre</label>
+                    <input type="text" id="input_nombre" class="form-control form-control-sm" placeholder="Nombre del atleta" maxlength="80" autocomplete="off" spellcheck="false">
+                </div>
+                <?php if ($ocultar_columna_asoc): ?>
+                    <input type="hidden" id="select_club_cedula" value="<?= $club_forzado_id ?>">
+                <?php else: ?>
                 <div class="insc-sitio-campo insc-sitio-club">
-                    <label class="form-label small mb-0">Asociación</label>
-                    <?php if ($ocultar_columna_asoc): ?>
-                        <input type="hidden" id="select_club_cedula" value="<?= $club_forzado_id ?>">
-                        <div class="form-control form-control-sm bg-light text-truncate" readonly title="<?= htmlspecialchars($club_forzado_nombre) ?>">
-                            <?= htmlspecialchars($club_forzado_id . ' — ' . $club_forzado_nombre) ?>
-                        </div>
-                    <?php else: ?>
+                    <label class="form-label small mb-0" for="select_club_cedula">Asociación</label>
                     <select id="select_club_cedula" class="form-select form-select-sm" title="Se completa al buscar; puede cambiarla antes de inscribir">
-                        <option value="">-- Asociación (al inscribir) --</option>
+                        <option value="">— Asociación —</option>
                         <?php foreach ($clubes_disponibles ?? [] as $club): ?>
                             <option value="<?= (int) $club['id'] ?>"><?= (int) $club['id'] ?> — <?= htmlspecialchars($club['nombre']) ?></option>
                         <?php endforeach; ?>
                     </select>
-                    <?php endif; ?>
                 </div>
-                <div class="insc-sitio-campo d-flex align-items-end">
+                <?php endif; ?>
+                <div class="insc-sitio-campo insc-sitio-btn d-flex align-items-end">
                     <button type="button" class="btn btn-primary btn-sm" id="btn_buscar_atleta"><i class="fas fa-search me-1"></i>Buscar</button>
                 </div>
             </div>
@@ -234,7 +269,15 @@ $buscar_api_url = class_exists('AppHelpers')
                 var ct = r.headers.get('Content-Type') || '';
                 if (!r.ok) {
                     return r.text().then(function(t) {
-                        throw new Error(t.replace(/<[^>]+>/g, '').trim() || ('Error ' + r.status));
+                        var msg = '';
+                        try {
+                            var j = JSON.parse(t);
+                            msg = (j && (j.error || j.message)) ? String(j.error || j.message) : '';
+                        } catch (_e) {}
+                        if (!msg) {
+                            msg = (t || '').replace(/<[^>]+>/g, '').trim();
+                        }
+                        throw new Error(msg || ('Error ' + r.status));
                     });
                 }
                 if (ct.indexOf('application/json') === -1) {
@@ -368,6 +411,7 @@ $buscar_api_url = class_exists('AppHelpers')
     }
     function limpiarBusqueda() {
         if ($('input_cedula')) $('input_cedula').value = '';
+        if ($('input_nombre')) $('input_nombre').value = '';
         if ($('select_nacionalidad_cedula')) $('select_nacionalidad_cedula').value = 'V';
         msgHide();
         limpiarDisponibles(OCULTAR_COLUMNA_ASOC ? 'Use el buscador superior.' : 'Seleccione una asociación o use el buscador.');
@@ -412,14 +456,18 @@ $buscar_api_url = class_exists('AppHelpers')
         var nacEl = $('select_nacionalidad_cedula');
         var nac = normalizarNacionalidad(nacEl ? nacEl.value : '');
         if (nacEl) nacEl.value = nac;
-        var raw = ($('input_cedula') && $('input_cedula').value) ? $('input_cedula').value.trim() : '';
-        if (raw.length < 1) return;
-        if (raw.length < 3 && /[a-zA-Z\u00C0-\u024F]/.test(raw)) {
-            msg('Escriba al menos 3 letras para buscar por nombre.', 'warning');
+        var ced = ($('input_cedula') && $('input_cedula').value) ? $('input_cedula').value.trim() : '';
+        var nom = ($('input_nombre') && $('input_nombre').value) ? $('input_nombre').value.trim() : '';
+        if (ced.length < 1 && nom.length < 1) {
+            msg('Indique cédula o nombre.', 'warning');
             return;
         }
-        if (raw.length < 3 && /^[0-9]+$/.test(raw)) {
-            msg('Escriba al menos 3 dígitos (cédula o ID).', 'warning');
+        if (ced.length > 0 && ced.length < 3 && /^[0-9]+$/.test(ced)) {
+            msg('Escriba al menos 3 dígitos en cédula o ID.', 'warning');
+            return;
+        }
+        if (ced.length < 1 && nom.length < 3) {
+            msg('Escriba al menos 3 letras en el nombre.', 'warning');
             return;
         }
         panelClubManual = false;
@@ -428,7 +476,11 @@ $buscar_api_url = class_exists('AppHelpers')
         msg('<i class="fas fa-spinner fa-spin me-1"></i>Buscando…', 'info');
         setDisponiblesUi('loading');
 
+        var raw = ced !== '' ? ced : nom;
         var qs = 'torneo_id=' + TORNEOS_ID + '&nacionalidad=' + encodeURIComponent(nac) + '&busqueda=' + encodeURIComponent(raw);
+        if (nom !== '') {
+            qs += '&q=' + encodeURIComponent(nom);
+        }
         if (CLUB_FORZADO_ID) {
             qs += '&id_club=' + encodeURIComponent(String(CLUB_FORZADO_ID));
         } else if (clubOpt && panelClubManual) {
@@ -656,6 +708,10 @@ $buscar_api_url = class_exists('AppHelpers')
                 buscarTimer = window.setTimeout(buscar, 400);
             });
             inputCed.addEventListener('keypress', function(e) { if (e.key === 'Enter') { e.preventDefault(); buscar(); } });
+        }
+        var inputNom = $('input_nombre');
+        if (inputNom) {
+            inputNom.addEventListener('keypress', function(e) { if (e.key === 'Enter') { e.preventDefault(); buscar(); } });
         }
         if ($('btn_buscar_atleta')) $('btn_buscar_atleta').addEventListener('click', buscar);
 

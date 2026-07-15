@@ -221,6 +221,52 @@ final class AsociacionAdminHelper
     }
 
     /**
+     * Asociaciones activas para el panel admin asoc del admin general.
+     * No filtra por cod_org / ámbito de organización.
+     *
+     * @return list<array{codigo:int,id:int,nombre:string,entidad:int}>
+     */
+    public static function listarClubesActivosParaPanelAdminGral(PDO $pdo): array
+    {
+        $st = $pdo->query('
+            SELECT c.id, c.nombre, c.entidad
+            FROM clubes c
+            WHERE c.estatus = 1
+            ORDER BY COALESCE(NULLIF(c.entidad, 0), c.id) ASC, c.nombre ASC
+        ');
+        $rows = $st ? ($st->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
+        $out = [];
+        foreach ($rows as $row) {
+            $id = (int) ($row['id'] ?? 0);
+            if ($id <= 0) {
+                continue;
+            }
+            $entidad = (int) ($row['entidad'] ?? 0);
+            $codigo = $entidad > 0 ? $entidad : $id;
+            $out[] = [
+                'codigo' => $codigo,
+                'id' => $id,
+                'nombre' => trim((string) ($row['nombre'] ?? '')),
+                'entidad' => $entidad,
+            ];
+        }
+
+        return $out;
+    }
+
+    /** ¿Club activo existente? (sin validar cod_org). */
+    public static function clubActivoExiste(PDO $pdo, int $clubId): bool
+    {
+        if ($clubId <= 0) {
+            return false;
+        }
+        $st = $pdo->prepare('SELECT id FROM clubes WHERE id = ? AND estatus = 1 LIMIT 1');
+        $st->execute([$clubId]);
+
+        return (int) $st->fetchColumn() > 0;
+    }
+
+    /**
      * Asociaciones activas y afiliadas a una organización (una fila por código entidad).
      *
      * @return list<array{codigo:int,id:int,nombre:string,entidad:int}>
@@ -379,8 +425,8 @@ final class AsociacionAdminHelper
         if ($clubIdGet <= 0) {
             return;
         }
-        $ids = array_map(static fn (array $row): int => (int) ($row['id'] ?? 0), self::listarClubesActivosPorOrganizacion($pdo));
-        if (in_array($clubIdGet, $ids, true)) {
+        // Admin general: no validar cod_org; basta club activo existente.
+        if (self::clubActivoExiste($pdo, $clubIdGet)) {
             $_SESSION[self::SESSION_ADMIN_ASOC_CLUB] = $clubIdGet;
         }
     }

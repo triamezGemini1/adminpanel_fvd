@@ -7,7 +7,7 @@ declare(strict_types=1);
  */
 final class FvdPaginacionCompacta
 {
-    public const PER_PAGE_DEFAULT = 10;
+    public const PER_PAGE_DEFAULT = 15;
 
     public static function render(
         int $page,

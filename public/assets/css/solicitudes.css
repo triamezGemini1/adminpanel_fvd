@@ -1,0 +1,184 @@
+/* Panel de solicitudes — scroll interno, grid compacto 13" */
+.sol-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  max-width: 1100px;
+  margin: 0 auto;
+  gap: 0.75rem;
+}
+
+.sol-toolbar {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.sol-toolbar h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+}
+
+.sol-counters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  flex: 0 0 auto;
+}
+
+.sol-counter {
+  background: var(--bg-panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.55rem 0.65rem;
+  text-align: center;
+}
+
+.sol-counter .n {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1.1;
+}
+
+.sol-counter .l {
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.sol-filters {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: end;
+}
+
+.sol-filters .field {
+  min-width: 120px;
+}
+
+.sol-filters label {
+  margin-bottom: 0.15rem;
+}
+
+.sol-filters select {
+  margin-bottom: 0;
+}
+
+.sol-table-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--bg-panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.sol-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+
+.sol-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg-elevated);
+}
+
+.sol-table th,
+.sol-table td {
+  padding: 0.45rem 0.55rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.sol-table th {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+.sol-table .col-nombre {
+  text-transform: capitalize;
+}
+
+.sol-table .empty-dash {
+  color: var(--ink-muted);
+  opacity: 0.7;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.12rem 0.4rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border: 1px solid var(--line);
+}
+
+.badge-afiliacion { color: #7ec8ff; }
+.badge-traspaso { color: #e0b46a; }
+.badge-carnet { color: #9ad4b1; }
+.badge-pendiente { color: var(--accent); }
+.badge-aprobada { color: var(--ok); }
+.badge-rechazada { color: var(--danger); }
+
+.row-actions {
+  display: flex;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+
+.row-actions button {
+  padding: 0.28rem 0.5rem;
+  font-size: 0.75rem;
+}
+
+.btn-ok {
+  background: var(--ok);
+  color: #04150c;
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: #1a0808;
+}
+
+.sol-empty {
+  padding: 1.5rem;
+  text-align: center;
+  color: var(--ink-muted);
+}
+
+@media (max-width: 900px) {
+  .sol-counters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .sol-counters {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .sol-table th:nth-child(4),
+  .sol-table td:nth-child(4),
+  .sol-table th:nth-child(6),
+  .sol-table td:nth-child(6) {
+    display: none;
+  }
+}

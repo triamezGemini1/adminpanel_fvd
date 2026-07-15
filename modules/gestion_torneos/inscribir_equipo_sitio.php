@@ -18,7 +18,7 @@ $clubes_disponibles = $view_data['clubes_disponibles'] ?? [];
 $equipos_registrados = $view_data['equipos_registrados'] ?? [];
 $jugadores_por_equipo = max(2, (int)($view_data['jugadores_por_equipo'] ?? ($torneo['pareclub'] ?? 4)));
 $modalidad_torneo = (int)($torneo['modalidad'] ?? 0);
-$es_parejas = ($modalidad_torneo === 2);
+$es_parejas = ($modalidad_torneo === 2 || $modalidad_torneo === 4);
 $jugadores_lista_lazy = !empty($view_data['jugadores_lista_lazy']);
 $etiqueta_equipo = $es_parejas ? 'Pareja' : 'Equipo';
 $etiqueta_equipos = $es_parejas ? 'Parejas' : 'Equipos';
@@ -47,6 +47,13 @@ $base_url = $use_standalone ? $script_actual : 'index.php?page=torneo_gestion';
 
 // Guardado vía index.php / admin_torneo (misma sesión; no depender de guardar_equipo.php en /api/)
 $api_guardar_equipo = $base_url . ($use_standalone ? '?' : '&') . 'action=guardar_equipo_sitio&torneo_id=' . (int)($torneo['id'] ?? 0);
+if (defined('FVD_INSCRIBIR_EMBED') && FVD_INSCRIBIR_EMBED && defined('FVD_EMBED_LEGACY_PUBLIC')) {
+    $legacyPub = rtrim((string) FVD_EMBED_LEGACY_PUBLIC, '/');
+    $api_base_path = $legacyPub . '/api/';
+    $base_url = $legacyPub . '/index.php?page=torneo_gestion';
+    $use_standalone = false;
+    $api_guardar_equipo = $base_url . '&action=guardar_equipo_sitio&torneo_id=' . (int) ($torneo['id'] ?? 0);
+}
 ?>
 <!-- inscribir_equipo_sitio: POST interno action=guardar_equipo_sitio (no public/api) -->
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">

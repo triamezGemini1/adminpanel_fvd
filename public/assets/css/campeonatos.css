@@ -1,0 +1,180 @@
+/* Campeonatos v2 — layout compacto + scrolls internos */
+.camp-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0.65rem;
+  height: 100%;
+  min-height: 0;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.camp-toolbar {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.camp-toolbar h1 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-family: var(--font-display);
+}
+
+.camp-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.camp-stat {
+  background: var(--bg-panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.35rem 0.55rem;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+.camp-stat strong {
+  color: var(--accent);
+  margin-right: 0.25rem;
+}
+
+.camp-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg-panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.camp-panel-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.7rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-elevated);
+}
+
+.camp-panel-head h2 {
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.camp-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.camp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.camp-table th,
+.camp-table td {
+  padding: 0.4rem 0.55rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.camp-table th {
+  position: sticky;
+  top: 0;
+  background: var(--bg-elevated);
+  color: var(--ink-muted);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.camp-table tr.is-selected {
+  background: rgba(201, 162, 39, 0.12);
+}
+
+.camp-table .col-nombre {
+  text-transform: capitalize;
+}
+
+.camp-table .empty-dash {
+  color: var(--ink-muted);
+  opacity: 0.7;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.1rem 0.38rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  border: 1px solid var(--line);
+}
+
+.badge-abiertos { color: var(--ok); }
+.badge-cerrados { color: var(--danger); }
+.badge-finalizados { color: var(--ink-muted); }
+.badge-otros { color: var(--accent); }
+
+.camp-filters {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.camp-filters select {
+  margin: 0;
+  min-width: 110px;
+  padding: 0.35rem 0.45rem;
+  font-size: 0.8rem;
+}
+
+.bitacora-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.4rem 0.55rem;
+}
+
+.bitacora-list li {
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.8rem;
+}
+
+.bitacora-list .meta {
+  color: var(--ink-muted);
+  font-size: 0.72rem;
+}
+
+.elig-errors {
+  margin: 0.5rem 0 0;
+  padding: 0.55rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid rgba(196, 92, 92, 0.45);
+  background: rgba(196, 92, 92, 0.12);
+  color: #f0c4c4;
+  font-size: 0.82rem;
+}
+
+.elig-errors[hidden] {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .camp-page {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(180px, 1fr) minmax(180px, 1fr);
+  }
+}

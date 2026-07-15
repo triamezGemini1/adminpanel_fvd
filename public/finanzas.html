@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1c2c">
+  <title>Finanzas · FVD v2</title>
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/finanzas.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">FVD <span>Finanzas v2</span></div>
+      <div class="header-actions">
+        <div id="user-chip" class="user-chip" aria-live="polite"></div>
+        <a href="index.html" class="ghost" style="text-decoration:none;padding:0.55rem 0.9rem;border:1px solid var(--line);border-radius:8px;color:var(--ink);font-size:0.85rem;">Inicio</a>
+        <a href="campeonatos.html" class="ghost" style="text-decoration:none;padding:0.55rem 0.9rem;border:1px solid var(--line);border-radius:8px;color:var(--ink);font-size:0.85rem;">Campeonatos</a>
+        <button type="button" id="btn-logout" class="ghost">Salir</button>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <section id="gate-login" class="login-wrap" hidden>
+        <h1>Sesión requerida</h1>
+        <p>Inicie sesión con perfil administrativo para el módulo financiero.</p>
+        <div class="form-actions">
+          <a href="index.html"><button type="button">Ir a login</button></a>
+        </div>
+        <p id="gate-msg" class="msg error" role="status"></p>
+      </section>
+
+      <section id="fin-panel" class="fin-page" hidden>
+        <div class="fin-toolbar">
+          <h1>Estado financiero</h1>
+          <form class="fin-filters" id="filter-form">
+            <input type="number" id="asociacion-id" name="asociacion_id" min="1" placeholder="ID asociación" title="Solo admin general">
+            <select id="torneo-id" name="torneo_id" aria-label="Torneo"></select>
+            <button type="submit">Actualizar</button>
+            <button type="button" id="btn-gasto" class="btn-ok">Registrar gasto</button>
+          </form>
+          <p id="fin-msg" class="msg" role="status"></p>
+        </div>
+
+        <div class="fin-kpis" aria-label="Indicadores">
+          <div class="fin-kpi"><span class="l">Cargo total</span><span class="v" id="kpi-cargo">0.00</span></div>
+          <div class="fin-kpi"><span class="l">Abonado</span><span class="v pos" id="kpi-abonado">0.00</span></div>
+          <div class="fin-kpi"><span class="l">Saldo</span><span class="v" id="kpi-saldo">0.00</span></div>
+          <div class="fin-kpi"><span class="l">Resultado evento</span><span class="v" id="kpi-resultado">0.00</span></div>
+        </div>
+
+        <div class="fin-panel">
+          <div class="fin-panel-head">
+            <h2 id="cuenta-title">Estado de cuenta asociación</h2>
+          </div>
+          <div class="fin-scroll">
+            <table class="fin-table" aria-label="Renglones de cuenta">
+              <thead>
+                <tr>
+                  <th>Concepto</th>
+                  <th>Cant.</th>
+                  <th class="num">Tarifa</th>
+                  <th class="num">Monto</th>
+                  <th>Descripción</th>
+                </tr>
+              </thead>
+              <tbody id="cuenta-tbody">
+                <tr><td colspan="5" class="empty-dash" style="text-align:center;padding:1rem;">Cargando…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="fin-panel">
+          <div class="fin-panel-head">
+            <h2 id="evento-title">Resultado del evento</h2>
+          </div>
+          <div class="fin-scroll">
+            <table class="fin-table" aria-label="Ingresos del evento">
+              <thead>
+                <tr>
+                  <th>Ingresos</th>
+                  <th>Cant.</th>
+                  <th class="num">Monto</th>
+                  <th>Detalle</th>
+                </tr>
+              </thead>
+              <tbody id="ingresos-tbody"></tbody>
+            </table>
+            <table class="fin-table" aria-label="Egresos del evento">
+              <thead>
+                <tr>
+                  <th>Egresos</th>
+                  <th>Categoría</th>
+                  <th class="num">Monto</th>
+                  <th>Proveedor</th>
+                </tr>
+              </thead>
+              <tbody id="egresos-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="gasto-dialog" aria-labelledby="gasto-dialog-title">
+    <form id="gasto-form">
+      <h3 id="gasto-dialog-title">Registrar gasto</h3>
+      <label for="g-torneo">Torneo</label>
+      <select id="g-torneo" name="torneo_id" required></select>
+      <label for="g-fecha">Fecha</label>
+      <input id="g-fecha" name="fecha" type="date" required>
+      <label for="g-categoria">Categoría</label>
+      <select id="g-categoria" name="categoria"></select>
+      <label for="g-concepto">Concepto</label>
+      <input id="g-concepto" name="concepto" type="text" maxlength="255" required>
+      <label for="g-monto">Monto</label>
+      <input id="g-monto" name="monto" type="number" step="0.01" min="0.01" required>
+      <label for="g-proveedor">Proveedor</label>
+      <input id="g-proveedor" name="proveedor" type="text" maxlength="120">
+      <label for="g-notas">Notas</label>
+      <input id="g-notas" name="notas" type="text" maxlength="240">
+      <div class="form-actions">
+        <button type="submit" class="btn-ok">Guardar</button>
+        <button type="button" id="gasto-cancel" class="ghost">Cancelar</button>
+      </div>
+      <p id="gasto-msg" class="msg" role="status"></p>
+    </form>
+  </dialog>
+
+  <script src="assets/js/finanzas.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+# Normas Arquitectónicas del Proyecto (System Manager Dictum)
+
+Eres un Senior Fullstack Developer programando bajo la supervisión de nuestro System Manager. Tu objetivo es mantener este software ligero, ultrarrápido, seguro y perfectamente modular.
+
+## 🏢 Arquitectura y Separación de Capas
+1. **Separación Absoluta:** Queda ESTRICTAMENTE PROHIBIDO mezclar código de negocio (PHP) con presentación (HTML/CSS) en el mismo archivo.
+2. **Backend API-First:** PHP actúa única y exclusivamente como una API JSON. Todo archivo en api/ debe retornar cabeceras JSON y códigos de estado HTTP correctos.
+3. **Frontend Desacoplado:** La interfaz es HTML5, CSS3 y JS Vanilla limpio. Se prohíbe el uso de frameworks pesados (No React, No Vue, No Laravel). El DOM se manipula asíncronamente mediante fetch().
+
+## 📂 Convenciones de Estructura de Directorios
+Todo desarrollo debe respetar esta estructura base de forma estricta:
+- config/ -> Configuraciones del sistema, credenciales encriptadas y conexiones PDO.
+- core/ -> Clases de lógica de negocio puras, fuertemente tipadas (PHP 8+).
+- public/ -> El único directorio expuesto al servidor web. Contiene index.html y los assets.
+- public/assets/ -> css/ y js/ modulares y ligeros.
+- public/api/ -> Controladores/endpoints que procesan las peticiones.
+
+## 🎨 Directrices de Interfaz (UI/UX de Alto Rendimiento)
+1. **Layout Fijo:** Diseñado específicamente para entornos de 13 pulgadas y dispositivos móviles (Mobile-First y compactos).
+2. **Cero Scroll Global:** El body debe configurarse con overflow: hidden; height: 100vh;.
+3. **Scrolls Internos:** El contenido extenso debe confinarse a contenedores específicos con scroll independiente (overflow-y: auto).
+4. **Diseño Limpio:** Usa CSS nativo (Variables CSS, Flexbox, Grid). No uses librerías externas de estilos a menos que sea estrictamente necesario.
+
+## 🛠️ Calidad de Código y Desempeño
+- PHP: Tipado estricto (declare(strict_types=1);), programación orientada a objetos (POO), manejo de excepciones con bloques try-catch y consultas preparadas con PDO para evitar inyecciones SQL.
+- JS: Modular, uso de funciones reutilizables, listeners de eventos limpios y manejo de errores en las promesas de fetch().

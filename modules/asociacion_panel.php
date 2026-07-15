@@ -31,7 +31,8 @@ $esOperativoAcotado = Auth::isOperativoSoloAsociacion();
 
 if ($club === null) {
     if ($isAdminGeneralPanel) {
-        $clubesSidebar = AsociacionAdminHelper::listarClubesActivosPorOrganizacion($pdo);
+        // Admin general: listar todas las asociaciones activas (sin filtrar por cod_org).
+        $clubesSidebar = AsociacionAdminHelper::listarClubesActivosParaPanelAdminGral($pdo);
         if ($clubesSidebar === []) {
             ?>
             <link rel="stylesheet" href="<?= htmlspecialchars(AppHelpers::assetVersion('assets/css/asociacion-panel-operativo.css')) ?>">
@@ -39,11 +40,11 @@ if ($club === null) {
                 <div class="asoc-admin-gral-shell__main">
                     <div class="container-fluid py-4">
                         <div class="alert alert-warning mb-0">
-                            <i class="fas fa-info-circle me-2"></i>No hay asociaciones activas afiliadas a la organización.
+                            <i class="fas fa-info-circle me-2"></i>No hay asociaciones activas registradas.
                         </div>
                     </div>
                 </div>
-                <aside class="asoc-admin-gral-shell__rail" aria-label="Asociaciones de la organización">
+                <aside class="asoc-admin-gral-shell__rail" aria-label="Asociaciones">
                     <div class="asoc-admin-gral-rail__head">
                         <span class="asoc-admin-gral-rail__title">Asociaciones</span>
                     </div>
@@ -76,10 +77,10 @@ if ($club === null) {
 }
 
 if ($isAdminGeneralPanel) {
-    $clubesSidebar = AsociacionAdminHelper::listarClubesActivosPorOrganizacion($pdo);
-    $idsPermitidos = array_map(static fn(array $row): int => (int) ($row['id'] ?? 0), $clubesSidebar);
-    if (!in_array((int) ($club['id'] ?? 0), $idsPermitidos, true)) {
-        echo '<div class="alert alert-danger m-4">La asociación seleccionada no pertenece al ámbito de la organización.</div>';
+    // Admin general: no validar códigos de organización; solo club activo.
+    $clubesSidebar = AsociacionAdminHelper::listarClubesActivosParaPanelAdminGral($pdo);
+    if (!AsociacionAdminHelper::clubActivoExiste($pdo, (int) ($club['id'] ?? 0))) {
+        echo '<div class="alert alert-danger m-4">La asociación seleccionada no está activa o no existe.</div>';
         return;
     }
 }

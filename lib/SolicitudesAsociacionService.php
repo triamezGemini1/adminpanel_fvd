@@ -335,14 +335,14 @@ final class SolicitudesAsociacionService
                     $detalleAtleta .= ($detalleAtleta !== '' ? ' — ' : '') . 'Cédula ' . $ced;
                 }
             }
-            $url = AppHelpers::dashboard('solicitudes_asociacion', ['tipo' => $tipo !== '' ? $tipo : 'todas']);
+            $url = rtrim(AppHelpers::getPublicUrl(), '/') . '/dashboard.html';
             $msg = 'Nueva solicitud de ' . self::etiquetaTipo($tipo)
                 . ' — ' . trim((string) ($club['nombre'] ?? 'Asociación'))
                 . ' (ref. #' . $movimientoId . ').';
             if ($detalleAtleta !== '') {
                 $msg .= ' Atleta: ' . $detalleAtleta . '.';
             }
-            $msg .= ' Revise en Supervisión FVD para aprobar o rechazar.';
+            $msg .= ' Revise el Panel operativo (Solicitudes) para aprobar o rechazar.';
             $nm = new NotificationManager($pdo);
             $items = [];
             foreach ($admins as $adminRow) {

@@ -32,6 +32,15 @@ final class FvdConfig
     public static function adminModuleEnabled(): bool
     {
         $raw = $_ENV['FVD_ADMIN_ENABLED'] ?? getenv('FVD_ADMIN_ENABLED');
+        if (($raw === false || $raw === null || $raw === '')
+            && class_exists('\\V2\\Config\\EnvLoader', false)
+        ) {
+            try {
+                $raw = \V2\Config\EnvLoader::get('FVD_ADMIN_ENABLED', null);
+            } catch (\Throwable) {
+                $raw = null;
+            }
+        }
         if ($raw === false || $raw === null || $raw === '') {
             return false;
         }
@@ -47,6 +56,15 @@ final class FvdConfig
     public static function institutionalOnly(): bool
     {
         $raw = $_ENV['FVD_INSTITUTIONAL_ONLY'] ?? getenv('FVD_INSTITUTIONAL_ONLY');
+        if (($raw === false || $raw === null || $raw === '')
+            && class_exists('\\V2\\Config\\EnvLoader', false)
+        ) {
+            try {
+                $raw = \V2\Config\EnvLoader::get('FVD_INSTITUTIONAL_ONLY', null);
+            } catch (\Throwable) {
+                $raw = null;
+            }
+        }
         if ($raw === false || $raw === null || $raw === '') {
             return true;
         }
